@@ -277,7 +277,7 @@ class TermEntryRenderer(
         // Parse glossary JSON array
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         val glossaryArray = try {
-            json.parseToJsonElement(termEntity.glossary) as? kotlinx.serialization.json.JsonArray
+            withoutFormOfItems(json.parseToJsonElement(termEntity.glossary) as? kotlinx.serialization.json.JsonArray)
         } catch (e: Exception) {
             // If JSON parsing fails, log error and skip definitions
             Log.e(TAG, "Error parsing glossary JSON: ${e.message}", e)
@@ -368,7 +368,7 @@ class TermEntryRenderer(
                         }
                     }
 
-                    // Other JSON types (JsonArray, JsonNull) - skip
+                    // Other JSON types (JsonNull) - skip
                     else -> {
                         // Ignore unsupported types
                     }
@@ -482,7 +482,7 @@ class TermEntryRenderer(
 
             // Render glossary of this term entity
             val glossaryArray = try {
-                json.parseToJsonElement(termEntity.glossary) as? kotlinx.serialization.json.JsonArray
+                withoutFormOfItems(json.parseToJsonElement(termEntity.glossary) as? kotlinx.serialization.json.JsonArray)
             } catch (_: Exception) {
                 null
             }
@@ -659,6 +659,20 @@ class TermEntryRenderer(
         }
 
         spanGenerator.newline()
+    }
+
+    /**
+     * Drops array items from a glossary. Array items are form-of entries, which the original
+     * removes before rendering.
+     */
+    private fun withoutFormOfItems(
+        glossary: kotlinx.serialization.json.JsonArray?
+    ): kotlinx.serialization.json.JsonArray? {
+        return glossary?.let { array ->
+            kotlinx.serialization.json.JsonArray(
+                array.filter { it !is kotlinx.serialization.json.JsonArray }
+            )
+        }
     }
 
     /**

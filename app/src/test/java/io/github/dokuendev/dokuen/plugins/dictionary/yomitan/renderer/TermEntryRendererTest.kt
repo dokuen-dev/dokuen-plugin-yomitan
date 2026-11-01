@@ -895,6 +895,48 @@ class TermEntryRendererTest {
     }
 
     @Test
+    fun `testGlossaryArrayItemsAreNotRendered`() {
+        val spanGenerator = SpanGenerator()
+        val renderer = TermEntryRenderer(
+            StructuredContentRenderer(CssProcessor(), spanGenerator),
+            spanGenerator
+        )
+        val termEntity = createTestTermEntity(
+            expression = "痛",
+            reading = "いたい",
+            glossary = """["to hurt", ["痛い", ["past"]], "sore"]"""
+        )
+
+        val result = renderer.render(termEntity, emptyList())
+
+        val bodyText = result.body.text
+        assertTrue(bodyText.contains("to hurt"))
+        assertTrue(bodyText.contains("sore"))
+        assertFalse(bodyText.contains("past"))
+        assertEquals(2, result.body.blockSpans.orEmpty().count { it.blockType == 1 })
+    }
+
+    @Test
+    fun `testGroupedGlossaryArrayItemsAreNotRendered`() {
+        val spanGenerator = SpanGenerator()
+        val renderer = TermEntryRenderer(
+            StructuredContentRenderer(CssProcessor(), spanGenerator),
+            spanGenerator
+        )
+        val glossary = """["to hurt", ["痛い", ["past"]], "sore"]"""
+        val first = createTestTermEntity(expression = "痛", reading = "いたい", glossary = glossary)
+        val second = createTestTermEntity(expression = "痛", reading = "いたい", glossary = glossary)
+            .copy(id = 2, dictionary = "other-dictionary")
+
+        val result = renderer.render(listOf(first, second), emptyList())
+
+        val bodyText = result.body.text
+        assertTrue(bodyText.contains("to hurt"))
+        assertFalse(bodyText.contains("past"))
+        assertEquals(4, result.body.blockSpans.orEmpty().count { it.blockType == 1 })
+    }
+
+    @Test
     fun `render handles glossary with structured content containing ruby`() {
         // Setup
         val cssProcessor = CssProcessor()
