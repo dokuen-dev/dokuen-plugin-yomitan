@@ -103,6 +103,18 @@ class AnkiExecutionTest {
                             termTags = "", glossary = "[\"to eat\"]"
                         ),
                         TermEntity(
+                            dictionary = dictTitle, expression = "痛い", reading = "いたい",
+                            definitionTags = "", rules = "adj-i", score = 100.0, sequence = 3,
+                            termTags = "", glossary = "[\"sore\"]"
+                        ),
+                        // A row whose only glossary items say it is a form of 痛い.
+                        TermEntity(
+                            dictionary = dictTitle, expression = "ゼット", reading = "ゼット",
+                            definitionTags = "", rules = "n", score = 100.0, sequence = 4,
+                            termTags = "",
+                            glossary = "[[\"痛い\", [\"adverbial\"]], [\"痛い\", [\"continuative stem\"]]]"
+                        ),
+                        TermEntity(
                             dictionary = dictTitle, expression = "水入り", reading = "みずいり",
                             definitionTags = "", rules = "", score = 100.0, sequence = 2,
                             termTags = "", glossary = "[\"water entry\"]"
@@ -259,6 +271,22 @@ class AnkiExecutionTest {
         assertEquals(listOf("食べる (たべる)", "たべる"), fieldsCaptor.firstValue)
         assertEquals(setOf("dokuen", "mined"), tagsCaptor.firstValue)
         assertTrue(result is CustomActionResult.UpdateResult)
+    }
+
+    @Test
+    fun conjugationListsEveryFormOfChain() = runBlocking {
+        val client = mockClient()
+        val conjugationFormat = format(
+            fields = mapOf("Front" to AnkiField(value = "{expression}"), "Back" to AnkiField(value = "{conjugation}"))
+        )
+        val service = newService(settings(conjugationFormat), client)
+        val payload = addPayloads(scan(service, "ゼット", "ゼット").entries.single { it.headword == "痛い" }).single()
+
+        service.executeAction(payload)
+
+        val fieldsCaptor = argumentCaptor<List<String>>()
+        verify(client).addNote(any(), any(), fieldsCaptor.capture(), any())
+        assertEquals(listOf("痛い", "<ul><li>adverbial</li><li>continuative stem</li></ul>"), fieldsCaptor.firstValue)
     }
 
     @Test

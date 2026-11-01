@@ -156,6 +156,18 @@ class JapaneseDeinflector {
 
     companion object {
         /**
+         * The rule shown for the conjugation or dictionary rule named [name], as the original's
+         * getUserFacingInflectionRules shows it. When [name] is a conjugation's key, the rule has
+         * the conjugation's display name and description. Otherwise it has [name] itself and no
+         * description.
+         */
+        fun userFacingRule(name: String): InflectionRule {
+            val transform = JapaneseTransforms.transforms.firstOrNull { it.id == name }
+                ?: return InflectionRule(name, null)
+            return InflectionRule(transform.displayName, transform.description)
+        }
+
+        /**
          * Whether text with word classes [currentConditions] can be what [nextConditions] asks for: any
          * text matches when [currentConditions] is 0 (the text as given), otherwise they must share one.
          */

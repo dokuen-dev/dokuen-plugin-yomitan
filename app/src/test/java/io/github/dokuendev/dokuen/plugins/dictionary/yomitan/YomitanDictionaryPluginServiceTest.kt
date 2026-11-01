@@ -637,7 +637,8 @@ class YomitanDictionaryPluginServiceTest {
 
             // Innermost rule first, joined with "«", as in the original's inflection rule chain.
             val badgeText = service.getString(R.string.deinflected_badge)
-            assertTrue(bodyText, bodyText.startsWith("$badgeText -れる « -ます « -た\n"))
+            val algorithmIcon = service.getString(R.string.inflection_source_icon_algorithm)
+            assertTrue(bodyText, bodyText.startsWith("$badgeText $algorithmIcon -れる « -ます « -た\n"))
 
             val styledSpans = matched.body.styledSpans
             assertNotNull("styledSpans should not be null", styledSpans)
@@ -719,7 +720,8 @@ class YomitanDictionaryPluginServiceTest {
             assertTrue(bodyText.contains("to eat"))
 
             val badgeText = service.getString(R.string.deinflected_badge)
-            val expectedBadge = "$badgeText -た\n"
+            val algorithmIcon = service.getString(R.string.inflection_source_icon_algorithm)
+            val expectedBadge = "$badgeText $algorithmIcon -た\n"
             val shift = expectedBadge.length
             assertTrue(bodyText.startsWith(expectedBadge))
 
@@ -755,7 +757,7 @@ class YomitanDictionaryPluginServiceTest {
             }
             println("-------------------------")
 
-            val ruleStart = badgeText.length
+            val ruleStart = badgeText.length + 1 + algorithmIcon.length
             val ruleEnd = ruleStart + 1 + "-た".length
             val ruleSpan = styledSpans.find { span ->
                 span.startIndex == ruleStart && span.endIndex == ruleEnd

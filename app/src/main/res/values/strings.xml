@@ -421,6 +421,12 @@
     <string name="no_kanji_dictionary_title">No kanji dictionary</string>
     <string name="no_kanji_dictionary_body">To look up kanji entries, install a kanji dictionary (such as KANJIDIC) and make sure it’s enabled in the Yomitan settings.</string>
     <string name="deinflected_badge">"  Deinflected  "</string>
+    <string name="inflection_source_icon_dictionary" translatable="false">📖</string>
+    <string name="inflection_source_icon_algorithm" translatable="false">🧩</string>
+    <string name="inflection_source_icon_both" translatable="false">🧩📖</string>
+    <string name="inflection_source_dictionary">Dictionary Deinflection</string>
+    <string name="inflection_source_algorithm">Algorithm Deinflection</string>
+    <string name="inflection_source_both">Dictionary and Algorithm Deinflection</string>
     <string name="error_init_failed">Failed to initialize Yomitan: %1$s</string>
     <string name="anki_add_link_label">Add: %1$s</string>
     <string name="anki_added_link_label">Added: %1$s</string>

@@ -32,8 +32,15 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.anki.AnkiSettingsSt
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.anki.AnkiTemplateEngine
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.AppDatabase
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.KanjiEntity
-import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.DeinflectionResult
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.FormOf
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.FormOfItem
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRuleChain
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionSource
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.JapaneseDeinflector
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.mergeChain
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.shortestLength
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.CssProcessor
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.YomitanRenderer
 import io.github.dokuendev.dokuenreader.dictionary.BlockSpan
@@ -516,13 +523,19 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
     }
 
     private data class TermLookupMatch(
-        val term: io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity,
+        val term: TermEntity,
         val matchedLength: Int,
-        val deinflectionRulesCount: Int,
         val dictionaryIndex: Int,
-        /** The conjugations undone to reach [term], innermost first. */
-        val deinflectionRules: List<InflectionRule>
+        /**
+         * The ways [term] was reached, as the original's inflectionRuleChainCandidates: a conjugation
+         * path, a dictionary's form-of rules, or both. An empty chain is a match with nothing undone.
+         */
+        val chains: List<InflectionRuleChain>
     )
+
+    /** The chains of every match in this list, merged in order as the original merges an entry's. */
+    private fun List<TermLookupMatch>.mergedChains(): List<InflectionRuleChain> =
+        fold(emptyList()) { merged, match -> match.chains.fold(merged) { acc, chain -> acc.mergeChain(chain) } }
 
     private class TermGroup(
         val expression: String,
@@ -534,7 +547,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         var frequencyOrder: Double = 0.0
     ) {
         val maxMatchedLength: Int get() = items.maxOf { it.matchedLength }
-        val minDeinflectionRulesCount: Int get() = items.minOf { it.deinflectionRulesCount }
+        val minDeinflectionRulesCount: Int get() = items.minOf { it.chains.shortestLength() }
         val minDictionaryIndex: Int get() = items.minOf { it.dictionaryIndex }
         val maxScore: Double get() = items.maxOf { it.term.score }
         val maxSequence: Long get() = items.maxOf { it.term.sequence ?: -1L }
@@ -823,7 +836,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
 
         // Only cheap values are captured here; the queries and conversions run at tap time.
         val groupTerms = sortedItems.map { it.term }
-        val inflectionRuleChains = sortedItems.map { it.deinflectionRules }.distinct()
+        // Empty chains stay, since {conjugation} counts every chain when it chooses a list.
+        val inflectionRuleChains = sortedItems.mergedChains().map { it.rules }
         val groupExpression = group.expression
         val groupReading = group.reading
 
@@ -1130,8 +1144,9 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 val terms = itemGroup.map { it.term }
                 val entry = renderer.renderTermEntries(terms, styles, activeDictionaries)
 
-                val finalEntry = if (primaryMatch.deinflectionRules.isNotEmpty()) {
-                    decorateDeinflection(entry, primaryMatch.deinflectionRules)
+                val chains = itemGroup.mergedChains()
+                val finalEntry = if (chains.any { it.rules.isNotEmpty() }) {
+                    decorateDeinflection(entry, chains)
                 } else {
                     entry
                 }
@@ -1351,9 +1366,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             val lookupMatch = TermLookupMatch(
                 term = match,
                 matchedLength = 0,
-                deinflectionRulesCount = 0,
                 dictionaryIndex = resolvedDictIndex,
-                deinflectionRules = emptyList()
+                chains = listOf(InflectionRuleChain(emptyList(), emptyList(), InflectionSource.ALGORITHM))
             )
 
             val key = "${match.expression}\n${match.reading}"
@@ -1391,8 +1405,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         activeDictionaries: List<String>,
         links: AnkiLookupLinks
     ): List<DictionaryEntry> {
-        val matchesList = mutableListOf<TermLookupMatch>()
-        val processedTermIds = mutableSetOf<Long>()
+        val matchesById = LinkedHashMap<Long, TermLookupMatch>()
+        val findLemma = lemmaFinder(activeDictionaries)
 
         // Yomitan prioritizes longer matching terms. Scanning from maxLen down to minLen ensures
         // that longer matches are automatically processed and appended first in descending order.
@@ -1412,7 +1426,9 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             // _matchEntriesToDeinflections in translator.js), each text is looked up once, and an entry
             // is only a match through a path whose word class its parts of speech allow, so, say, a
             // noun is never reached through a verb ending. Paths come shortest first, so an entry
-            // shows the shortest chain that reaches it.
+            // shows the shortest chain that reaches it. A row whose glossary says it is a form of
+            // another term (a form-of item) leads to that lemma, through each of its matching paths.
+            val formOfSources = mutableListOf<Pair<FormOfItem, InflectionRuleChain?>>()
             for ((candidate, paths) in deinflections.groupBy { it.term }) {
                 // Query both Expression and Reading matches and merge them to avoid omitting homophones
                 val expMatches = db.termDao().findByExpression(candidate, activeDictionaries)
@@ -1424,30 +1440,33 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 val matches = (expMatches + readMatches).distinctBy { it.id }
 
                 for (match in matches) {
-                    if (processedTermIds.contains(match.id)) continue
                     val entryConditions = deinflector.conditionFlagsFromPartsOfSpeech(match.rules)
-                    val path = paths.firstOrNull { JapaneseDeinflector.conditionsMatch(it.conditions, entryConditions) }
-                        ?: continue
-                    processedTermIds.add(match.id)
-
-                    val dictIndex = activeDictionaries.indexOf(match.dictionary)
-                    val resolvedDictIndex = if (dictIndex != -1) dictIndex else Int.MAX_VALUE
-
-                    matchesList.add(
-                        TermLookupMatch(
-                            term = match,
-                            matchedLength = substring.length,
-                            deinflectionRulesCount = path.rules.size,
-                            dictionaryIndex = resolvedDictIndex,
-                            deinflectionRules = path.rules
+                    val matching = paths.filter { JapaneseDeinflector.conditionsMatch(it.conditions, entryConditions) }
+                    if (matching.isEmpty()) continue
+                    val glossary = FormOf.parse(match.glossary)
+                    // Every matching path gives its own form-of chains, as in the original.
+                    for (path in matching) {
+                        val pathChain = path.toChain()
+                        glossary.formOf.forEach { formOfSources += it to pathChain }
+                    }
+                    if (glossary.hasDefinitions) {
+                        addMatch(
+                            matchesById,
+                            match,
+                            substring.length,
+                            dictionaryIndex(match, activeDictionaries),
+                            matching.first().toChain()
                         )
-                    )
+                    }
                 }
             }
+            // The original looks up the lemmas of form-of rows only after every conjugation path
+            // (translator.js, _getDeinflections), so their chains come after the paths' chains.
+            addFormOfMatches(matchesById, formOfSources, substring.length, activeDictionaries, findLemma)
         }
 
         val groupsMap = mutableMapOf<String, TermGroup>()
-        for (match in matchesList) {
+        for (match in matchesById.values) {
             val key = "${match.term.expression}\n${match.term.reading}"
             val group = groupsMap.getOrPut(key) { TermGroup(match.term.expression, match.term.reading) }
             group.items.add(match)
@@ -1480,9 +1499,104 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         )
     }
 
+    private fun DeinflectionResult.toChain() = InflectionRuleChain(transformIds, rules, InflectionSource.ALGORITHM)
+
+    private fun dictionaryIndex(term: TermEntity, activeDictionaries: List<String>): Int =
+        activeDictionaries.indexOf(term.dictionary).takeIf { it != -1 } ?: Int.MAX_VALUE
+
+    /**
+     * Adds [term] to [matches] as reached through [chain], or with no chain when that is null. Like
+     * the original's _getDictionaryEntries, a row already matched by longer text keeps that match,
+     * and one matched by text as long gains the chain. A conjugation path only counts for a row's
+     * first match, so an entry shows at most one conjugation chain. The value is replaced
+     * with a copy, never changed.
+     */
+    private fun addMatch(
+        matches: LinkedHashMap<Long, TermLookupMatch>,
+        term: TermEntity,
+        matchedLength: Int,
+        dictionaryIndex: Int,
+        chain: InflectionRuleChain?
+    ) {
+        val existing = matches[term.id]
+        if (existing == null) {
+            matches[term.id] = TermLookupMatch(term, matchedLength, dictionaryIndex, listOfNotNull(chain))
+            return
+        }
+        if (existing.matchedLength != matchedLength) return
+        if (chain == null || chain.source == InflectionSource.ALGORITHM) return
+        matches[term.id] = existing.copy(chains = existing.chains.mergeChain(chain))
+    }
+
+    /**
+     * Adds the lemma of each form-of item in [sources] to [matches], as the original's
+     * _getDictionaryDeinflections does. Each source pairs an item with the chain of the path that
+     * reached its row, or null when the lookup does not deinflect, in which case the lemma gets no
+     * chain. The lemma's chain is that path's rules followed by the item's own, and its source is
+     * "dictionary" when the path undid nothing and "both" otherwise. The lemma is looked up whatever
+     * its part of speech, and only a lemma row with a definition of its own is a match, so a chain
+     * of form-of rows is followed one step only.
+     */
+    private suspend fun addFormOfMatches(
+        matches: LinkedHashMap<Long, TermLookupMatch>,
+        sources: List<Pair<FormOfItem, InflectionRuleChain?>>,
+        matchedLength: Int,
+        activeDictionaries: List<String>,
+        findLemma: suspend (String) -> List<TermEntity>
+    ) {
+        for ((item, pathChain) in sources) {
+            val chain = pathChain?.let {
+                InflectionRuleChain(
+                    ruleIds = it.ruleIds + item.rules,
+                    rules = it.rules + item.rules.map(JapaneseDeinflector::userFacingRule),
+                    source = if (it.rules.isEmpty()) InflectionSource.DICTIONARY else InflectionSource.BOTH
+                )
+            }
+            for (lemma in findLemma(item.lemma)) {
+                if (!FormOf.parse(lemma.glossary).hasDefinitions) continue
+                addMatch(matches, lemma, matchedLength, dictionaryIndex(lemma, activeDictionaries), chain)
+            }
+        }
+    }
+
+    /**
+     * Looks up a form-of item's lemma by expression and by reading in [activeDictionaries]. The rows
+     * are cached for the lookup it is made for, since the same lemma recurs across scan lengths.
+     */
+    private fun lemmaFinder(activeDictionaries: List<String>): suspend (String) -> List<TermEntity> {
+        val cache = HashMap<String, List<TermEntity>>()
+        return { lemma ->
+            cache.getOrPut(lemma) {
+                val byExpression = db.termDao().findByExpression(lemma, activeDictionaries)
+                val byReading = db.termDao().findByReading(lemma, activeDictionaries)
+                (byExpression + byReading).distinctBy { it.id }
+            }
+        }
+    }
+
+    private fun InflectionSource.iconText(): String = getString(
+        when (this) {
+            InflectionSource.DICTIONARY -> R.string.inflection_source_icon_dictionary
+            InflectionSource.ALGORITHM -> R.string.inflection_source_icon_algorithm
+            InflectionSource.BOTH -> R.string.inflection_source_icon_both
+        }
+    )
+
+    private fun InflectionSource.hoverText(): String = getString(
+        when (this) {
+            InflectionSource.DICTIONARY -> R.string.inflection_source_dictionary
+            InflectionSource.ALGORITHM -> R.string.inflection_source_algorithm
+            InflectionSource.BOTH -> R.string.inflection_source_both
+        }
+    )
+
+    /**
+     * Puts the "Deinflected" badge and every non-empty chain in [chains] above [entry]'s body, one
+     * chain per line, each led by the icon of its source, as the original's inflection rule chains.
+     */
     private fun decorateDeinflection(
         entry: DictionaryEntry,
-        rules: List<InflectionRule>
+        chains: List<InflectionRuleChain>
     ): DictionaryEntry {
         val badgeText = getString(R.string.deinflected_badge)
         val builder = StringBuilder(badgeText)
@@ -1505,38 +1619,61 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         val newSpans = mutableListOf<StyledSpan>()
         newSpans.add(badgeSpan)
 
-        // Like the original's inflection rule chain: innermost first, joined with "«", so
-        // 食べさせた reads "-せる・させる « -た".
-        for (i in rules.indices) {
-            val rule = rules[i]
-            val separator = if (i == 0) " " else " « "
-            val prevEnd = builder.length
-            builder.append(separator)
+        // The badge and a space lead the first line, and each chain's line starts with its icon.
+        builder.append(" ")
+        for (chain in chains) {
+            val rules = chain.rules
+            if (rules.isEmpty()) continue
 
-            builder.append(rule.name)
-            val end = builder.length
-
-            val description = rule.description
-
-            val spanStart = if (i == 0) prevEnd else prevEnd + 1
-            val spanEnd = if (i == rules.size - 1) end else end + 1
-
-            // Style the separator and rule part together with hoverText
+            val iconStart = builder.length
+            builder.append(chain.source.iconText())
             newSpans.add(
                 StyledSpan(
-                    startIndex = spanStart,
-                    endIndex = spanEnd,
+                    startIndex = iconStart,
+                    endIndex = builder.length,
                     style = InlineStyle(
                         italic = true,
                         fontSize = 0.75f,
                         foregroundColor = notesFgColor,
-                        hoverText = description
+                        hoverText = chain.source.hoverText()
                     )
                 )
             )
+
+            // Like the original's inflection rule chain: innermost first, joined with "«", so
+            // 食べさせた reads "-せる・させる « -た".
+            for (i in rules.indices) {
+                val rule = rules[i]
+                val separator = if (i == 0) " " else " « "
+                val prevEnd = builder.length
+                builder.append(separator)
+
+                builder.append(rule.name)
+                val end = builder.length
+
+                val description = rule.description
+
+                val spanStart = if (i == 0) prevEnd else prevEnd + 1
+                val spanEnd = if (i == rules.size - 1) end else end + 1
+
+                // Style the separator and rule part together with hoverText
+                newSpans.add(
+                    StyledSpan(
+                        startIndex = spanStart,
+                        endIndex = spanEnd,
+                        style = InlineStyle(
+                            italic = true,
+                            fontSize = 0.75f,
+                            foregroundColor = notesFgColor,
+                            hoverText = description
+                        )
+                    )
+                )
+            }
+
+            builder.append("\n")
         }
 
-        builder.append("\n")
         val deinflectBadgeText = builder.toString()
         val shift = deinflectBadgeText.length
 

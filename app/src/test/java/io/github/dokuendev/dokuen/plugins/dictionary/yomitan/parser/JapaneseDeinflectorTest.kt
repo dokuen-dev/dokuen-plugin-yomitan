@@ -10,6 +10,20 @@ class JapaneseDeinflectorTest {
     private val deinflector = JapaneseDeinflector()
 
     @Test
+    fun userFacingRuleMatchesTheRuleADeinflectionShows() {
+        val shown = deinflector.deinflect("食べさせる").first { it.transformIds == listOf("causative") }.rules.single()
+        val rule = JapaneseDeinflector.userFacingRule("causative")
+        assertEquals("-せる・させる", rule.name)
+        assertEquals(shown, rule)
+        assertTrue(rule.description != null)
+    }
+
+    @Test
+    fun userFacingRuleKeepsAnUnknownNameWithoutDescription() {
+        assertEquals(InflectionRule("informal past", null), JapaneseDeinflector.userFacingRule("informal past"))
+    }
+
+    @Test
     fun testDeinflectSpotCheck() {
         // This case should be covered by testAllYomitanTransforms below. This is a second check in case there's an
         // issue with loading or parsing the test resource file. I.e., if both tests fail then we know it's a bug in
