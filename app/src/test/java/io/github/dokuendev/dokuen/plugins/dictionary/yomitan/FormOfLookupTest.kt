@@ -27,10 +27,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import java.net.URLEncoder
 
 /**
- * Scanned lookups of terms whose glossaries hold form-of items (`["lemma", ["rule", ...]]`), which
- * the original follows to the lemma (translator.js, _getDictionaryDeinflections).
+ * Scanned and link lookups of terms whose glossaries hold form-of items (`["lemma", ["rule", ...]]`),
+ * which the original follows to the lemma (translator.js, _getDictionaryDeinflections).
  */
 @RunWith(RobolectricTestRunner::class)
 class FormOfLookupTest {
@@ -66,7 +67,11 @@ class FormOfLookupTest {
             .commit()
     }
 
-    /** A row with no separate reading has its expression as its reading, as both importers store it. */
+    /**
+     * A row with no separate reading has its expression as its reading, as both importers store it.
+     * The reversed columns that suffix lookups search are filled in, as the importers do for a
+     * dictionary that supports prefix wildcards.
+     */
     private fun row(
         expression: String,
         reading: String,
@@ -77,7 +82,8 @@ class FormOfLookupTest {
     ) = TermEntity(
         dictionary = dictionary, expression = expression, reading = reading,
         definitionTags = "", rules = rules, score = score, sequence = nextSequence++,
-        termTags = "", glossary = glossary
+        termTags = "", glossary = glossary,
+        expressionReverse = expression.reversed(), readingReverse = reading.reversed()
     )
 
     /** Rows copied from the Wiktionary dictionary wty-ja-en. */
@@ -101,6 +107,16 @@ class FormOfLookupTest {
     /** Scans [word] with the cursor over all of it, so only the whole word is looked up. */
     private suspend fun lookup(service: YomitanDictionaryPluginService, word: String): DictionaryResult =
         service.onLookup(word, 0, word.length)
+
+    /** Looks up the link `?query=[query]` followed by [params], with [query] URL-encoded. */
+    private suspend fun linkLookup(
+        service: YomitanDictionaryPluginService,
+        query: String,
+        params: String = ""
+    ): DictionaryResult {
+        val link = "?query=${URLEncoder.encode(query, "UTF-8")}$params"
+        return service.onLookup(link, 0, link.length)
+    }
 
     private suspend fun assertNotFound(service: YomitanDictionaryPluginService, word: String) {
         try {
@@ -242,6 +258,17 @@ class FormOfLookupTest {
     }
 
     @Test
+    fun directMatchSortsBeforeFormOfInALinkLookup() = runBlocking {
+        insert(wiktionaryRows() + row("異託", "ゼット", "n", "[\"x\"]", score = 1.0))
+        val service = newService()
+
+        val result = linkLookup(service, "ゼット", "&wildcards=off")
+
+        // 異託 matches with no rules and 痛い through a one-rule chain, which sorts before score.
+        assertEquals(listOf("異託", "痛い"), result.entries.map { it.headword })
+    }
+
+    @Test
     fun formOfChainIsShownBesideADirectMatch() = runBlocking {
         insert(wiktionaryRows() + row("いたい", "いたい", "adj-i", "[[\"痛い\", [\"attributive stem\"]]]"))
         val service = newService()
@@ -367,5 +394,75 @@ class FormOfLookupTest {
 
         assertEquals(setOf("エックス", "痛い"), result.entries.map { it.headword }.toSet())
         assertTrue(result.entry("エックス").body.text.contains("own definition"))
+    }
+
+    @Test
+    fun linkLookupFollowsFormOf() = runBlocking {
+        insert(wiktionaryRows())
+        val service = newService()
+        val d = service.dictionaryIcon()
+
+        val result = linkLookup(service, "いたく", "&wildcards=off")
+
+        assertEquals(listOf("痛い"), result.entries.map { it.headword })
+        val body = result.entry("痛い").body.text
+        assertTrue(body, body.contains("$d adverbial"))
+    }
+
+    @Test
+    fun wildcardLinkLookupDoesNotShowBlankEntries() = runBlocking {
+        insert(wiktionaryRows())
+        val service = newService()
+
+        val headwords = linkLookup(service, "いた*").entries.map { it.headword }
+
+        assertTrue(headwords.toString(), "いたく" !in headwords)
+        assertTrue(headwords.toString(), "痛い" in headwords)
+    }
+
+    @Test
+    fun wildcardLemmaHasNoChain() = runBlocking {
+        insert(wiktionaryRows())
+        val service = newService()
+
+        val body = linkLookup(service, "いた*").entry("痛い").body.text
+
+        // The original does not deinflect wildcard queries (display.js, _getFindDetails), so the
+        // lemma reached through いたく has no chain to show. Only the dictionary's name comes
+        // before the definition.
+        assertTrue(body, !body.contains(service.badge()))
+        assertTrue(body, !body.contains(service.dictionaryIcon()))
+        assertEquals(body, dictTitle, body.substringBefore("sore").trim())
+    }
+
+    @Test
+    fun wildcardFindsLemmasWithTheSameMatchType() = runBlocking {
+        insert(wiktionaryRows() + row("痛いもの", "いたいもの", "n", "[\"x\"]"))
+        val service = newService()
+
+        val headwords = linkLookup(service, "いたく*").entries.map { it.headword }
+
+        // Neither matches いたく directly, so 痛いもの is only found by a prefix lookup of the lemma 痛い.
+        assertTrue(headwords.toString(), headwords.containsAll(listOf("痛い", "痛いもの")))
+    }
+
+    @Test
+    fun suffixWildcardFindsLemmasBySuffix() = runBlocking {
+        insert(wiktionaryRows() + row("腰が痛い", "こしがいたい", "adj-i", "[\"x\"]"))
+        val service = newService()
+
+        val headwords = linkLookup(service, "*たく").entries.map { it.headword }
+
+        assertTrue(headwords.toString(), "腰が痛い" in headwords)
+    }
+
+    @Test
+    fun primaryReadingLookupFollowsFormOf() = runBlocking {
+        insert(wiktionaryRows())
+        val service = newService()
+
+        val result = linkLookup(service, "いたく", "&primary_reading=${URLEncoder.encode("いたく", "UTF-8")}")
+
+        assertEquals(listOf("痛い"), result.entries.map { it.headword })
     }
 }

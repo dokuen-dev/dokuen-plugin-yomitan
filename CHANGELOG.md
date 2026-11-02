@@ -7,6 +7,8 @@
 - A new "Wiktionary Dictionaries" section for installing non-English dictionaries. A direct port of
   the wiktionary-to-yomitan (wty) download page
   (https://yomidevs.github.io/wiktionary-to-yomitan/download/).
+- Form-of entries, such as those in Wiktionary dictionaries, now lead to the entry for the base word
+  and show the dictionary's explanation of the form.
 
 ### Fixed
 
@@ -14,6 +16,7 @@
   so special characters (`&`, `#`, `+`, `/`) do not break the request.
 - Lingua Libre and Wiktionary lookups now regex-escape the term and uploader name when searching
   for files, so special characters (`.`, `+`, `()`) are matched literally.
+- Entries with only form-of data no longer show as blank.
 
 ## [1.5.0]
 

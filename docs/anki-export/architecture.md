@@ -199,7 +199,9 @@ character. Internal `?query=` lookups have no sentence to pass on, only their qu
 
 `{conjugation}` names each conjugation undone to reach the headword the way the popup's
 deinflection badge does, by its compact Japanese name (`-せる・させる « -られる « -た` for
-食べさせられた; see "Deliberate differences").
+食べさせられた; see "Deliberate differences"). A dictionary's own rule from a form-of item (see
+`docs/deinflection.md`) that is a conjugation's key uses that conjugation's compact name, and any
+other rule stays as the dictionary wrote it.
 
 `{screenshot}` and `{clipboard-image}` print the original's partials, `<img src="FILE" />` with
 the AnkiDroid media file name, or nothing without an image. Their images come from Dokuen
@@ -573,6 +575,9 @@ API surface or a deliberate scope boundary:
   `getUserFacingInflectionRules`). The plugin prints the names its popup shows
   (`-せる・させる « -られる « -た`), the original's Japanese names with `-` in place of `～`
   (`Transform.displayName`), which are shorter on a phone screen.
+- **`{conjugation}` has one conjugation chain per entry.** The original lists every conjugation
+  path that reaches the entry. The plugin lists the one conjugation chain its popup shows, plus
+  every chain from a form-of item, as the original lists those.
 - **The default card tag is `dokuen-yomitan`, not `yomitan`.** Intentional: notes Yomitan for Dokuen
   adds can be told apart from notes desktop Yomitan adds when both write to the same synced collection.
   Users who want the original's tag can change the Card tags setting.

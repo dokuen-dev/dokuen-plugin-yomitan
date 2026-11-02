@@ -2,7 +2,9 @@
 
 Looking up a conjugated word (食べさせられた) finds its dictionary form (食べる) by undoing
 conjugations, as the original Yomitan does. The rules and the algorithm are the original's, ported
-as directly as possible, so a lookup finds the same entries through the same conjugations.
+as directly as possible, so a lookup finds the same entries through the same conjugations. A row
+that a dictionary marks as a form of another word leads to that word's entry in the same way (see
+"Dictionary deinflections").
 
 ## Where it lives
 
@@ -10,8 +12,10 @@ as directly as possible, so a lookup finds the same entries through the same con
 |---|---|
 | `parser/JapaneseTransforms.kt` | The original's Japanese rules (`ext/js/language/ja/japanese-transforms.js`): its word classes ("conditions") and, for each conjugation ("transform"), its key, English and Japanese names, English description, and rules. **Generated; do not edit.** The header names the original's commit it was generated from. |
 | `parser/JapaneseDeinflector.kt` | The data types the generated file uses, and a port of the original's `LanguageTransformer` (`ext/js/language/language-transformer.js`). |
+| `parser/FormOf.kt` | Reads a row's glossary once for its form-of items and for whether it holds anything else, which is a definition to show. |
+| `parser/InflectionRuleChains.kt` | The chain type that conjugation paths and form-of items share, its source, and the original's merging of an entry's chains (`_mergeInflectionRuleChains` in `translator.js`). |
 | `scripts/generate_japanese_transforms.mjs` | Writes `JapaneseTransforms.kt`. |
-| `YomitanDictionaryPluginService.kt` | Looks up what the deinflector produces and shows the chain of conjugations above the entry. |
+| `YomitanDictionaryPluginService.kt` | Looks up what the deinflector produces, follows form-of items to their lemmas, and shows the chains above the entry. |
 
 To update the rules to a newer original, run the following with Node from this repository's root:
 
@@ -46,11 +50,64 @@ reached through a verb ending, and 食べさせられた reaches the ichidan ver
 causative, then "potential or passive", then -た, never through the godan passive. This is the
 original's `_matchEntriesToDeinflections` with its default `partsOfSpeechFilter`.
 
+## Dictionary deinflections
+
+Some dictionaries, the Wiktionary ones among them, have rows for inflected forms whose glossary holds
+a form-of item, `["lemma", ["rule", ...]]`, instead of a definition. The row いたく in wty-ja-en, for
+example, has `[["痛い", ["adverbial"]], ["痛い", ["continuative stem"]]]`. As the original's
+`_getDictionaryDeinflections` (`translator.js`) does, a lookup follows each such item to its lemma
+and shows the item's rules as a chain, so looking up いたく shows 痛い with the chains `adverbial`
+and `continuative stem`.
+
+The lookup makes two passes for each length of text it scans, and for a link's query. The first
+matches the conjugation paths as described above. The second looks up the lemma of every form-of
+item in the rows the first matched, so, as in the original, the lemmas' chains come after the
+paths' chains. Every path that matches a form-of row gives the lemma a chain of its own, made of the
+path's rules followed by the item's.
+
+The lemma is looked up by its expression and by its reading, whatever its part of speech, because
+the original's dictionary deinflections carry no word class. A form-of row reached as a verb can
+lead to a noun. Only a lemma row with a definition of its own is a match, so only one level is
+followed. A form-of row that points at another form-of row leads nowhere, and rows that point at
+each other cannot loop. A row with nothing but form-of items is not shown itself, since the original
+removes such rows (`_getDeinflections`). A row with both a definition and form-of items is shown,
+and so are its lemmas.
+
+A link query with a wildcard (`?query=いた*` or `?query=*たく`) is not deinflected, as in the
+original (`_getFindDetails` in `display.js`), so nothing it reaches has a chain, including a lemma
+reached through a form-of row. The lemma is looked up with the query's own match type, as the
+original's dictionary deinflections are, so `?query=いたく*` also finds 痛いもの through the lemma
+痛い.
+
+Each chain has one of the original's three sources. A conjugation path's chain has the source
+"algorithm". A form-of item's chain has the source "dictionary" when the path to its row undid
+nothing, and "both" when the path undid a conjugation, as when 食べさせた reaches the row 食べさせる
+through -た.
+
+An entry reached in several ways shows each distinct chain once. As in the original's
+`_mergeInflectionRuleChains`, chains are compared by their rules' ids (a conjugation's key, such as
+`causative`, or a rule as the dictionary wrote it), in any order. A chain with the same rules as one
+already found is not added, and when it has another source, the one already found becomes "both"
+and keeps its own order. So 食べさせた, which reaches 食べる through causative then -た, and through
+the form-of row 食べさせる (`[["食べる", ["causative"]]]`) with -た then causative, shows the single
+chain `-せる・させる « -た` with the "both" icon.
+
+A form-of item's rules are shown the way the original's `getUserFacingInflectionRules` shows them.
+A rule that is a conjugation's key (`causative`) is shown by that conjugation's compact name, with
+its description as hover text, as in a conjugation path. Any other rule (`adverbial`) is shown as
+the dictionary wrote it, with no hover text. `JapaneseDeinflector.userFacingRule` does this.
+
 ## How the chain is shown
 
-Above a deinflected entry, the conjugations undone are shown innermost first, joined with `«`, as in
-the original: 食べさせられた shows `-せる・させる « -られる « -た`. Each name has the original's
-English description as its hover text.
+Above a deinflected entry, a "Deinflected" badge leads the entry's chains, one chain per line. Each
+line starts with the icon of the chain's source, which is the original's (a puzzle piece for the
+algorithm, a book for a dictionary, and both for both, from `.inflection-source-icon` in
+`display.css`), with the original's name for the source as its hover text. A chain whose rules are
+empty, a match with nothing undone, is not shown.
+
+The conjugations undone are shown innermost first, joined with `«`, as in the original:
+食べさせられた shows `-せる・させる « -られる « -た`. Each name has the original's English
+description as its hover text.
 
 The names are the original's Japanese ones, which it shows when its interface is in Japanese, with
 `-` in place of their `～` (`～れる` becomes `-れる`), or its English name for a conjugation with no
@@ -60,10 +117,31 @@ here: every Kansai-ben conjugation is `関西弁`.
 
 ## Differences from the original
 
-- **One chain per entry.** When several paths reach the same entry, the original lists every chain;
-  this port shows only the first, which is the shortest (the deinflector is breadth-first).
+- **One conjugation chain per entry.** When several conjugation paths reach the same entry, the
+  original lists every chain; this port shows only the first, which is the shortest (the
+  deinflector is breadth-first). Every form-of chain is shown, as in the original.
+- **A lemma's form-of chains are listed in a different order.** When one scan length has several
+  conjugation paths, this port lists the form-of chains on a lemma in candidate, then row, then
+  path order. The original lists them in path, then row, then item order
+  (`translator.js:431-454`). This changes only the order of a lemma's chains, on screen and in
+  `{conjugation}`, never which chains appear.
 - **The part-of-speech filter is always on.** The original lets it be turned off per dictionary
   (`partsOfSpeechFilter`, on by default); this port has no such setting.
+- **Dictionary deinflections are always on.** The original lets them be turned off per dictionary
+  (`useDeinflections`, on by default); this port has no such setting.
+- **The "Deinflected" badge is this port's own.** The original shows only the chains, each led by
+  its source's icon.
+- **A malformed form-of item has no rules.** The original spreads a rule list given as a string into
+  its characters, so `["x", "past"]` gives the rules `p`, `a`, `s`, and `t`. An item with no rule
+  list makes a deinflected lookup throw (`translator.js:443-446`). A wildcard query has no
+  conjugation chain to add the rules to (`translator.js:396`), so it does not throw. This port
+  treats both as an empty list, so the lemma is still found, with only the path's rules as its
+  chain.
+- **A link lookup never deinflects its query.** The original deinflects the query of a `?query=`
+  link whenever it has no wildcard, including one sent with wildcards on (`display.js:1359-1370`,
+  `backend.js:2747`, where `deinflect` defaults to true). This port matches the query only as
+  written, whether or not it has a wildcard, so `?query=いたく` gives 痛い with only its
+  dictionary chains (`adverbial` and `continuative stem`), while the original also shows `-く`.
 
 ## Tests
 
