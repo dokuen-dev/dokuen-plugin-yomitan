@@ -12,6 +12,7 @@
 
 ### Changed
 
+- Lookups are faster because each dictionary's tags and styles are now loaded once per lookup.
 - Wildcard searches, such as `食*` and `*べる`, are faster because they no longer read every
   entry of each enabled dictionary.
 

@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.AppDatabase
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.DictionaryEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.KanjiEntity
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermMetaEntity
 import io.github.dokuendev.dokuenreader.dictionary.DictionaryEntry
@@ -1181,6 +1182,67 @@ class YomitanDictionaryPluginServiceTest {
             } catch (e: DictionaryException) {
                 assertTrue(e.message?.contains("expired") == true)
             }
+        }
+    }
+
+    @Test
+    fun tagColorsAreUnchangedAcrossDictionaries() {
+        runBlocking {
+            val otherTitle = "Other Dict"
+            withContext(Dispatchers.IO) {
+                db.dictionaryDao().insertDictionary(
+                    DictionaryEntity(
+                        title = otherTitle,
+                        revision = "1.0",
+                        sequenced = true,
+                        version = 3,
+                        importDate = System.currentTimeMillis(),
+                        prefixWildcardsSupported = true,
+                        styles = "",
+                        counts = null,
+                        importSuccess = true
+                    )
+                )
+                // Both dictionaries define the tag "zz" with different categories.
+                db.tagMetaDao().bulkAdd(
+                    listOf(
+                        TagMetaEntity(dictionary = dictTitle, name = "zz", category = "partOfSpeech", notes = "pos note", order = 0, score = 0),
+                        TagMetaEntity(dictionary = otherTitle, name = "zz", category = "frequency", notes = "freq note", order = 0, score = 0)
+                    )
+                )
+                db.termDao().bulkAdd(
+                    listOf(
+                        TermEntity(
+                            dictionary = dictTitle, expression = "猫", reading = "ねこ", definitionTags = "zz",
+                            rules = "", score = 100.0, sequence = 10, termTags = "", glossary = "[\"cat one\"]"
+                        ),
+                        TermEntity(
+                            dictionary = otherTitle, expression = "猫", reading = "ねこ", definitionTags = "zz",
+                            rules = "", score = 100.0, sequence = 11, termTags = "", glossary = "[\"cat two\"]"
+                        )
+                    )
+                )
+            }
+            app.getSharedPreferences("yomitan_prefs", Application.MODE_PRIVATE).edit()
+                .putString("installed_dictionaries", "$dictTitle,$otherTitle")
+                .putString("active_dictionaries", "$dictTitle,$otherTitle")
+                .commit()
+
+            val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
+            service.onInitialize(Bundle().apply { putString(PluginHostConfigKeys.UI_THEME, "light") })
+
+            val queryUrl = "?query=%E7%8C%AB&wildcards=off"
+            val result = service.onLookup(queryUrl, 0, queryUrl.length)
+
+            val spans = result.entries.flatMap { it.body.styledSpans.toList() }
+            val partOfSpeechColor = 0xFF565656.toInt()
+            val frequencyColor = 0xFF5CB85C.toInt()
+            val posHover = spans.filter { it.style.textBackgroundColor == partOfSpeechColor }.map { it.style.hoverText }
+            val freqHover = spans.filter { it.style.textBackgroundColor == frequencyColor }.map { it.style.hoverText }
+            assertTrue("pos: $posHover", posHover.contains("pos note"))
+            assertTrue("freq: $freqHover", freqHover.contains("freq note"))
+            assertFalse(posHover.contains("freq note"))
+            assertFalse(freqHover.contains("pos note"))
         }
     }
 

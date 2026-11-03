@@ -207,7 +207,8 @@ class YomitanRenderer(
     suspend fun renderTermEntries(
         termEntities: List<TermEntity>,
         dictionaryStyles: String,
-        activeDictionaries: List<String>
+        activeDictionaries: List<String>,
+        cache: LookupRenderCache? = null
     ): DictionaryEntry {
         if (termEntities.isEmpty()) {
             return DictionaryEntry("", null, null, StyledText("", null, null, null))
@@ -218,7 +219,7 @@ class YomitanRenderer(
         val cssRules = loadAndCacheCss(firstEntity.dictionary, dictionaryStyles)
 
         // Fetch tag metadata for this dictionary (for tag category styling)
-        val tagMetaList = try {
+        val tagMetaList = cache?.tagMeta(firstEntity.dictionary) ?: try {
             database.tagMetaDao().findAllForDictionary(firstEntity.dictionary)
         } catch (e: Exception) {
             Log.w(TAG, "Failed to load tag metadata for dictionary '${firstEntity.dictionary}'", e)
@@ -309,13 +310,14 @@ class YomitanRenderer(
     suspend fun renderKanjiEntry(
         kanjiEntity: KanjiEntity,
         dictionaryStyles: String,
-        activeDictionaries: List<String>
+        activeDictionaries: List<String>,
+        cache: LookupRenderCache? = null
     ): DictionaryEntry {
         // Load and cache CSS rules for this dictionary
         loadAndCacheCss(kanjiEntity.dictionary, dictionaryStyles)
 
         // Fetch tag metadata for this dictionary (for statistics section display names)
-        val tagMetaList = try {
+        val tagMetaList = cache?.tagMeta(kanjiEntity.dictionary) ?: try {
             database.tagMetaDao().findAllForDictionary(kanjiEntity.dictionary)
         } catch (e: Exception) {
             Log.w(TAG, "Failed to load tag metadata for dictionary '${kanjiEntity.dictionary}'", e)

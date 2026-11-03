@@ -42,6 +42,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.JapaneseDein
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.mergeChain
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.shortestLength
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.CssProcessor
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.LookupRenderCache
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.YomitanRenderer
 import io.github.dokuendev.dokuenreader.dictionary.BlockSpan
 import io.github.dokuendev.dokuenreader.dictionary.CustomActionContext
@@ -1127,6 +1128,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         links: AnkiLookupLinks
     ): List<DictionaryEntry> {
         val entries = mutableListOf<DictionaryEntry>()
+        val cache = LookupRenderCache(db)
         for (group in sortedGroups) {
             val sortedItems = group.items.sortedWith(
                 compareBy<TermLookupMatch> { it.dictionaryIndex }
@@ -1156,11 +1158,10 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             val renderedEntries = mutableListOf<DictionaryEntry>()
             for (itemGroup in itemGroups) {
                 val primaryMatch = itemGroup.first()
-                val dictEntity = db.dictionaryDao().getDictionaryByTitle(primaryMatch.term.dictionary)
-                val styles = dictEntity?.styles ?: ""
+                val styles = cache.styles(primaryMatch.term.dictionary)
 
                 val terms = itemGroup.map { it.term }
-                val entry = renderer.renderTermEntries(terms, styles, activeDictionaries)
+                val entry = renderer.renderTermEntries(terms, styles, activeDictionaries, cache)
 
                 val chains = itemGroup.mergedChains()
                 val finalEntry = if (chains.any { it.rules.isNotEmpty() }) {
@@ -1264,10 +1265,10 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             val idx = activeDictionaries.indexOf(match.dictionary)
             if (idx != -1) idx else Int.MAX_VALUE
         }
+        val cache = LookupRenderCache(db)
         return sortedMatches.map { match ->
-            val dictEntity = db.dictionaryDao().getDictionaryByTitle(match.dictionary)
-            val styles = dictEntity?.styles ?: ""
-            val entry = renderer.renderKanjiEntry(match, styles, activeDictionaries)
+            val styles = cache.styles(match.dictionary)
+            val entry = renderer.renderKanjiEntry(match, styles, activeDictionaries, cache)
             appendKanjiAnkiLinksIfConfigured(entry, match, activeDictionaries, links, sentenceSource, searchQuery)
         }
     }
