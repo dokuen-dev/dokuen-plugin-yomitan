@@ -1,0 +1,106 @@
+package io.github.dokuendev.dokuen.plugins.dictionary.yomitan
+
+import android.app.Application
+import android.os.Bundle
+import androidx.test.core.app.ApplicationProvider
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.AppDatabase
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.importer.AndroidMediaLoader
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.importer.DictionaryImporter
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.importer.ImportDetails
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.importer.ImportResult
+import io.github.dokuendev.dokuenreader.dictionary.DictionaryResult
+import io.github.dokuendev.dokuenreader.plugin.core.PluginHostConfigKeys
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+import java.io.FileInputStream
+import java.net.URLEncoder
+import kotlin.system.measureTimeMillis
+
+/**
+ * Imports the real Wiktionary dictionary wty-ja-en (hundreds of thousands of form-of rows)
+ * and checks that lookups follow form-of items to their lemma, and how long they take.
+ * The dictionaries are never committed. The directory holding them is read from the
+ * environment variable YOMITAN_EXAMPLE_DICTIONARIES, and the test is skipped without it.
+ */
+@RunWith(RobolectricTestRunner::class)
+class ExampleDictionariesE2ETest {
+
+    private fun exampleFile(name: String): File {
+        val directory = System.getenv("YOMITAN_EXAMPLE_DICTIONARIES")
+        assumeTrue("YOMITAN_EXAMPLE_DICTIONARIES is not set", !directory.isNullOrBlank())
+        val file = File(directory, name)
+        assumeTrue("$file does not exist", file.isFile)
+        return file
+    }
+
+    private fun DictionaryResult.assertNoBlankBodies() {
+        entries.forEach {
+            assertTrue("Entry ${it.headword} has a blank body", it.body.text.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `form-of entries in wty-ja-en`() = runBlocking {
+        val zip = exampleFile("wty-ja-en.zip")
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val db = AppDatabase.getDatabase(app)
+        withContext(Dispatchers.IO) { db.clearAllTables() }
+
+        val importer = DictionaryImporter(app, db, AndroidMediaLoader())
+        val result = FileInputStream(zip).use { input ->
+            var imported: ImportResult? = null
+            val millis = measureTimeMillis { imported = importer.importDictionary(input, ImportDetails()) }
+            println("=== wty-ja-en import: $millis ms ===")
+            imported!!
+        }
+        assertNotNull("Import should succeed", result.summary)
+        assertTrue("Import should report success: ${result.errors}", result.summary!!.importSuccess)
+        val title = result.summary.title
+
+        app.getSharedPreferences("yomitan_prefs", Application.MODE_PRIVATE).edit()
+            .putString("installed_dictionaries", title)
+            .putString("active_dictionaries", title)
+            .commit()
+
+        val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
+        service.onInitialize(Bundle().apply { putString(PluginHostConfigKeys.UI_THEME, "light") })
+
+        val algorithm = service.getString(R.string.inflection_source_icon_algorithm)
+        val dictionary = service.getString(R.string.inflection_source_icon_dictionary)
+
+        suspend fun timedLookup(word: String): DictionaryResult {
+            lateinit var lookup: DictionaryResult
+            val millis = measureTimeMillis { lookup = service.onLookup(word, 0, word.length) }
+            println("=== lookup $word: $millis ms, headwords ${lookup.entries.map { it.headword }} ===")
+            return lookup
+        }
+
+        val itaiPast = timedLookup("痛かった")
+        val itaiPastBody = itaiPast.entries.first { it.headword == "痛い" }.body.text
+        assertTrue(itaiPastBody, itaiPastBody.contains("$algorithm -た"))
+        assertTrue(itaiPastBody, itaiPastBody.contains("$dictionary informal past"))
+        itaiPast.assertNoBlankBodies()
+
+        val itaku = timedLookup("いたく")
+        val itakuBody = itaku.entries.first { it.headword == "痛い" }.body.text
+        assertTrue(itakuBody, itakuBody.contains("$dictionary adverbial"))
+        assertTrue(itakuBody, itakuBody.contains("$dictionary continuative stem"))
+        itaku.assertNoBlankBodies()
+
+        val wildcard = timedLookup("?query=${URLEncoder.encode("い*", "UTF-8")}")
+        wildcard.assertNoBlankBodies()
+
+        val tabeta = timedLookup("食べた")
+        assertTrue(tabeta.entries.any { it.headword == "食べる" })
+        tabeta.assertNoBlankBodies()
+    }
+}
