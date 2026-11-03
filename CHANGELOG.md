@@ -10,6 +10,11 @@
 - Form-of entries, such as those in Wiktionary dictionaries, now lead to the entry for the base word
   and show the dictionary's explanation of the form.
 
+### Changed
+
+- Wildcard searches, such as `食*` and `*べる`, are faster because they no longer read every
+  entry of each enabled dictionary.
+
 ### Fixed
 
 - `{audio}` now URL-encodes the values it puts into request URLs, such as `{term}` and `{reading}`,

@@ -206,12 +206,16 @@ interface TermDao {
     //
     // JS: createBoundQuery1(item) = IDBKeyRange.bound(item, item+'\uffff')
     //   → walks the 'expression' and 'reading' indices with prefix range
+    //
+    // The unary plus in `+dictionary` (here and in the suffix queries below) keeps the filter but
+    // stops SQLite from choosing the dictionary-only index, so the range index on the term column
+    // is used instead of a walk over every row of the dictionary.
 
     @Query(
         """
         SELECT * FROM terms
         WHERE expression >= :prefix AND expression <= :prefixEnd
-          AND dictionary IN (:dictionaries)
+          AND +dictionary IN (:dictionaries)
     """
     )
     suspend fun findByExpressionPrefix(
@@ -224,7 +228,7 @@ interface TermDao {
         """
         SELECT * FROM terms
         WHERE reading >= :prefix AND reading <= :prefixEnd
-          AND dictionary IN (:dictionaries)
+          AND +dictionary IN (:dictionaries)
     """
     )
     suspend fun findByReadingPrefix(
@@ -244,7 +248,7 @@ interface TermDao {
         """
         SELECT * FROM terms
         WHERE expressionReverse >= :reversedPrefix AND expressionReverse <= :reversedPrefixEnd
-          AND dictionary IN (:dictionaries)
+          AND +dictionary IN (:dictionaries)
     """
     )
     suspend fun findByExpressionSuffix(
@@ -257,7 +261,7 @@ interface TermDao {
         """
         SELECT * FROM terms
         WHERE readingReverse >= :reversedPrefix AND readingReverse <= :reversedPrefixEnd
-          AND dictionary IN (:dictionaries)
+          AND +dictionary IN (:dictionaries)
     """
     )
     suspend fun findByReadingSuffix(
