@@ -13,6 +13,7 @@ import io.github.dokuendev.dokuenreader.plugin.core.PluginHostConfigKeys
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -97,6 +98,7 @@ class ExampleDictionariesE2ETest {
         itaku.assertNoBlankBodies()
 
         val wildcard = timedLookup("?query=${URLEncoder.encode("い*", "UTF-8")}")
+        assertEquals(32, wildcard.entries.size)
         wildcard.assertNoBlankBodies()
 
         val tabeta = timedLookup("食べた")

@@ -672,7 +672,9 @@ class AnkiExecutionTest {
         val service = newService(settings(behavior = AnkiDuplicateBehavior.ALWAYS_ADD), client)
         val query = "?query=${URLEncoder.encode("か*", "UTF-8")}"
         val entries = service.onLookup(query, 0, query.length).entries
-        assertEquals(60, entries.size)
+        // The lookup shows 32 of the 60 matches, which is still more entries than the 10 lookups
+        // the cache holds.
+        assertEquals(32, entries.size)
 
         for (entry in listOf(entries.first(), entries.last())) {
             val result = service.executeAction(addPayloads(entry).single())

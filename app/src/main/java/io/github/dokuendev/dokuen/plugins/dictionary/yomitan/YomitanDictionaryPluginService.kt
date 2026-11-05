@@ -177,6 +177,11 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         /** How many lookups keep their action links tappable. */
         private const val ANKI_CACHE_CAPACITY = 10
 
+        // How many entries a lookup shows. The original cuts term and kanji results to its
+        // maxResults option after sorting (backend.js, dictionaryEntries.splice(maxResults)),
+        // which defaults to 32 (options-util.js). The port has no setting for it.
+        private const val MAX_RESULTS = 32
+
         /** Prefix of the kanji links TermEntryRenderer puts on a term's headword kanji. */
         private const val KANJI_LINK_PREFIX = "lookup:?kanji="
 
@@ -1264,7 +1269,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         val sortedMatches = kanjiMatches.sortedBy { match ->
             val idx = activeDictionaries.indexOf(match.dictionary)
             if (idx != -1) idx else Int.MAX_VALUE
-        }
+        }.take(MAX_RESULTS)
         val cache = LookupRenderCache(db)
         return sortedMatches.map { match ->
             val styles = cache.styles(match.dictionary)
@@ -1391,7 +1396,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 .thenBy { it.expression }
                 .thenBy { it.reading }
                 .thenByDescending { it.maxSequence }
-        )
+        ).take(MAX_RESULTS)
 
         return buildEntriesFromTermGroups(
             sortedGroups,
@@ -1486,8 +1491,9 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         // The original's popup query is the scanned text cut to the longest match of any result
         // (text-scanner.js, _findTermDictionaryEntries), the same for every entry.
         val longestMatch = sortedGroups.maxOfOrNull { it.maxMatchedLength } ?: 0
+        val shownGroups = sortedGroups.take(MAX_RESULTS)
         return buildEntriesFromTermGroups(
-            sortedGroups,
+            shownGroups,
             activeDictionaries,
             contextText,
             scanStart = start,

@@ -12,6 +12,8 @@
 
 ### Changed
 
+- Lookups show at most 32 results, as desktop Yomitan does by default, so very broad wildcard
+  searches are much faster.
 - Lookups are faster because each dictionary's tags and styles are now loaded once per lookup.
 - Wildcard searches, such as `食*` and `*べる`, are faster because they no longer read every
   entry of each enabled dictionary.
