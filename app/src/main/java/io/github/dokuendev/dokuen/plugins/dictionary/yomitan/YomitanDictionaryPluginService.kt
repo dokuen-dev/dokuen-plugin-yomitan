@@ -540,8 +540,17 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
          * is a conjugation path, a dictionary's form-of rules, or both, and an empty chain is a match
          * with nothing undone.
          */
-        val chains: List<InflectionRuleChain>
+        val chains: List<InflectionRuleChain>,
+        /**
+         * Whether [term] was found by its expression rather than only its reading, which is the
+         * original's matchSource "term" (dictionary-database.js, _createTermGeneric). Like the
+         * original's source, it is set by the first match and kept when a later one adds a chain.
+         */
+        val matchedByExpression: Boolean
     )
+
+    /** A row a term query found, and whether it found the row by its expression. */
+    private data class FoundTerm(val term: TermEntity, val byExpression: Boolean)
 
     /** The chains of every match in this list, merged in order as the original merges an entry's. */
     private fun List<TermLookupMatch>.mergedChains(): List<InflectionRuleChain> =
@@ -558,6 +567,14 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
     ) {
         val maxMatchedLength: Int get() = items.maxOf { it.matchedLength }
         val minDeinflectionRulesCount: Int get() = items.minOf { it.chains.shortestLength() }
+
+        /**
+         * The original's sourceTermExactMatchCount (translator.js, _getHeadwordMatchCounts), which
+         * counts the headwords with a source matched by expression. A group is one headword, so it
+         * is 1 when any of its rows was found by its expression and 0 otherwise.
+         */
+        val expressionMatchCount: Int get() = if (items.any { it.matchedByExpression }) 1 else 0
+
         val minDictionaryIndex: Int get() = items.minOf { it.dictionaryIndex }
         val maxScore: Double get() = items.maxOf { it.term.score }
         val maxSequence: Long get() = items.maxOf { it.term.sequence ?: -1L }
@@ -1351,9 +1368,10 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             TermMatchType.SUFFIX -> findTerms(query.substring(1), matchType, activeDictionaries)
             TermMatchType.PREFIX -> findTerms(query.substring(0, query.length - 1), matchType, activeDictionaries)
             TermMatchType.EXACT -> if (!primaryReading.isNullOrEmpty()) {
-                db.termDao().findExact(query, primaryReading, activeDictionaries).ifEmpty {
-                    findTerms(query, matchType, activeDictionaries)
-                }
+                // These rows' expression is the query, so they were found by it.
+                db.termDao().findExact(query, primaryReading, activeDictionaries)
+                    .map { FoundTerm(it, byExpression = true) }
+                    .ifEmpty { findTerms(query, matchType, activeDictionaries) }
             } else {
                 findTerms(query, matchType, activeDictionaries)
             }
@@ -1372,11 +1390,11 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         }
         val matchesById = LinkedHashMap<Long, TermLookupMatch>()
         val formOfSources = mutableListOf<Pair<FormOfItem, InflectionRuleChain?>>()
-        for (row in rows) {
+        for ((row, byExpression) in rows) {
             val glossary = FormOf.parse(row.glossary)
             glossary.formOf.forEach { formOfSources += it to pathChain }
             if (glossary.hasDefinitions) {
-                addMatch(matchesById, row, 0, dictionaryIndex(row, activeDictionaries), pathChain)
+                addMatch(matchesById, row, 0, dictionaryIndex(row, activeDictionaries), pathChain, byExpression)
             }
         }
         addFormOfMatches(
@@ -1389,6 +1407,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
 
         val sortedGroups = groupByHeadword(matchesById.values).sortedWith(
             compareBy<TermGroup> { it.minDeinflectionRulesCount }
+                .thenByDescending { it.expressionMatchCount }
                 .thenBy { it.frequencyOrder }
                 .thenBy { it.minDictionaryIndex }
                 .thenByDescending { it.maxScore }
@@ -1448,6 +1467,9 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 val readMatches = db.termDao().findByReading(candidate, activeDictionaries)
                 Log.d(TAG, "    Candidate '$candidate': Reading query returned ${readMatches.size} matches")
 
+                // A row found by both queries counts as found by its expression, as the original
+                // walks the expression index first and skips rows it has already seen.
+                val expressionIds = expMatches.mapTo(HashSet()) { it.id }
                 val matches = (expMatches + readMatches).distinctBy { it.id }
 
                 for (match in matches) {
@@ -1466,7 +1488,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                             match,
                             substring.length,
                             dictionaryIndex(match, activeDictionaries),
-                            matching.first().toChain()
+                            matching.first().toChain(),
+                            match.id in expressionIds
                         )
                     }
                 }
@@ -1479,6 +1502,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         val sortedGroups = groupByHeadword(matchesById.values).sortedWith(
             compareByDescending<TermGroup> { it.maxMatchedLength }
                 .thenBy { it.minDeinflectionRulesCount }
+                .thenByDescending { it.expressionMatchCount }
                 .thenBy { it.frequencyOrder }
                 .thenBy { it.minDictionaryIndex }
                 .thenByDescending { it.maxScore }
@@ -1511,19 +1535,22 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
      * Adds [term] to [matches] as reached through [chain], or with no chain when that is null. Like
      * the original's _getDictionaryEntries, a row already matched by longer text keeps that match,
      * and one matched by text as long gains the chain. A conjugation path only counts for a row's
-     * first match, so an entry shows at most one conjugation chain. The value is replaced
-     * with a copy, never changed.
+     * first match, so an entry shows at most one conjugation chain. [byExpression] says whether
+     * the query found [term] by its expression, and only the first match sets it. The value is
+     * replaced with a copy, never changed.
      */
     private fun addMatch(
         matches: LinkedHashMap<Long, TermLookupMatch>,
         term: TermEntity,
         matchedLength: Int,
         dictionaryIndex: Int,
-        chain: InflectionRuleChain?
+        chain: InflectionRuleChain?,
+        byExpression: Boolean
     ) {
         val existing = matches[term.id]
         if (existing == null) {
-            matches[term.id] = TermLookupMatch(term, matchedLength, dictionaryIndex, listOfNotNull(chain))
+            matches[term.id] =
+                TermLookupMatch(term, matchedLength, dictionaryIndex, listOfNotNull(chain), byExpression)
             return
         }
         if (existing.matchedLength != matchedLength) return
@@ -1545,7 +1572,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         sources: List<Pair<FormOfItem, InflectionRuleChain?>>,
         matchedLength: Int,
         activeDictionaries: List<String>,
-        findLemma: suspend (String) -> List<TermEntity>
+        findLemma: suspend (String) -> List<FoundTerm>
     ) {
         for ((item, pathChain) in sources) {
             val chain = pathChain?.let {
@@ -1555,8 +1582,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                     source = if (it.rules.isEmpty()) InflectionSource.DICTIONARY else InflectionSource.BOTH
                 )
             }
-            for (lemma in findLemma(item.lemma)) {
-                addMatch(matches, lemma, matchedLength, dictionaryIndex(lemma, activeDictionaries), chain)
+            for ((lemma, byExpression) in findLemma(item.lemma)) {
+                addMatch(matches, lemma, matchedLength, dictionaryIndex(lemma, activeDictionaries), chain, byExpression)
             }
         }
     }
@@ -1569,38 +1596,41 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
     private fun lemmaFinder(
         activeDictionaries: List<String>,
         matchType: TermMatchType = TermMatchType.EXACT
-    ): suspend (String) -> List<TermEntity> {
-        val cache = HashMap<String, List<TermEntity>>()
+    ): suspend (String) -> List<FoundTerm> {
+        val cache = HashMap<String, List<FoundTerm>>()
         return { lemma ->
             cache.getOrPut(lemma) {
-                findTerms(lemma, matchType, activeDictionaries).filter { FormOf.parse(it.glossary).hasDefinitions }
+                findTerms(lemma, matchType, activeDictionaries).filter { FormOf.parse(it.term.glossary).hasDefinitions }
             }
         }
     }
 
     /**
      * The rows of [activeDictionaries] whose expression or reading is [text] (exact), starts with it
-     * (prefix), or ends with it (suffix). Suffixes are searched on the reversed columns.
+     * (prefix), or ends with it (suffix). Suffixes are searched on the reversed columns. Each row
+     * records whether its expression matched. As in the original's findTermsBulk, the expression is
+     * searched first, so a row whose expression and reading both match counts as an expression match.
      */
     private suspend fun findTerms(
         text: String,
         matchType: TermMatchType,
         activeDictionaries: List<String>
-    ): List<TermEntity> {
+    ): List<FoundTerm> {
         val dao = db.termDao()
-        val rows = when (matchType) {
+        val (byExpression, byReading) = when (matchType) {
             TermMatchType.EXACT ->
-                dao.findByExpression(text, activeDictionaries) + dao.findByReading(text, activeDictionaries)
+                dao.findByExpression(text, activeDictionaries) to dao.findByReading(text, activeDictionaries)
             TermMatchType.PREFIX ->
-                dao.findByExpressionPrefix(text, text + "\uFFFF", activeDictionaries) +
+                dao.findByExpressionPrefix(text, text + "\uFFFF", activeDictionaries) to
                     dao.findByReadingPrefix(text, text + "\uFFFF", activeDictionaries)
             TermMatchType.SUFFIX -> {
                 val reversed = text.reversed()
-                dao.findByExpressionSuffix(reversed, reversed + "\uFFFF", activeDictionaries) +
+                dao.findByExpressionSuffix(reversed, reversed + "\uFFFF", activeDictionaries) to
                     dao.findByReadingSuffix(reversed, reversed + "\uFFFF", activeDictionaries)
             }
         }
-        return rows.distinctBy { it.id }
+        return (byExpression.map { FoundTerm(it, byExpression = true) } +
+            byReading.map { FoundTerm(it, byExpression = false) }).distinctBy { it.term.id }
     }
 
     private fun InflectionSource.iconText(): String = getString(

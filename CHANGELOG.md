@@ -17,6 +17,8 @@
 - Lookups are faster because each dictionary's tags and styles are now loaded once per lookup.
 - Wildcard searches, such as `食*` and `*べる`, are faster because they no longer read every
   entry of each enabled dictionary.
+- Headwords whose written form matches the searched text now sort before those that match only by
+  their reading, as in desktop Yomitan.
 
 ### Fixed
 

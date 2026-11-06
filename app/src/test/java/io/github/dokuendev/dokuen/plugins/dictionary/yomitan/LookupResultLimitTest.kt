@@ -135,6 +135,28 @@ class LookupResultLimitTest {
     }
 
     @Test
+    fun scannedHeadwordWrittenAsTheTextIsNotCut() = runBlocking {
+        insert(headwordRows(33, "かん") + row("かん", "かん", "[\"exact\"]", dictionary = secondTitle))
+        val service = newService()
+
+        val result = lookup(service, "かん")
+
+        // The 33 headwords match only by their reading, so the one written as the text comes first,
+        // although its dictionary is second.
+        assertEquals(listOf("かん") + expectedHeadwords(31), result.entries.map { it.headword })
+    }
+
+    @Test
+    fun linkHeadwordWrittenAsTheQueryIsNotCut() = runBlocking {
+        insert(headwordRows(33, "かん") + row("かん", "かん", "[\"exact\"]", dictionary = secondTitle))
+        val service = newService()
+
+        val result = linkLookup(service, "かん")
+
+        assertEquals(listOf("かん") + expectedHeadwords(31), result.entries.map { it.headword })
+    }
+
+    @Test
     fun popupQueryIsTheLongestMatch() = runBlocking {
         insert(headwordRows(40, "あい") + row("あ", "あ", "[\"short\"]"))
         val client = mock(AnkiDroidClient::class.java)
