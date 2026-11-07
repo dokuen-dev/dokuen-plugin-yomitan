@@ -27,6 +27,9 @@
 - Lingua Libre and Wiktionary lookups now regex-escape the term and uploader name when searching
   for files, so special characters (`.`, `+`, `()`) are matched literally.
 - Entries with only form-of data no longer show as blank.
+- A tag whose name contains a colon, such as `P1:x`, now takes its color, order, and description
+  from the dictionary's tag for the part before the colon, as in desktop Yomitan. This applies to
+  lookups and Anki notes, and to kanji tags and stats.
 
 ## [1.5.0]
 

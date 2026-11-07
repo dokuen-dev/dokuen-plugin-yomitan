@@ -6,6 +6,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TagNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -204,7 +205,7 @@ object AnkiNoteDataBuilder {
         (runCatching { json.parseToJsonElement(raw) }.getOrNull() as? JsonArray) ?: emptyList()
 
     private fun createTag(name: String, dictionary: String, tagIndex: Map<Pair<String, String>, TagMetaEntity>): Tag {
-        val meta = tagIndex[dictionary to name]
+        val meta = tagIndex[dictionary to TagNames.base(name)]
         return Tag(
             name = name,
             category = meta?.category?.takeIf { it.isNotEmpty() } ?: "default",

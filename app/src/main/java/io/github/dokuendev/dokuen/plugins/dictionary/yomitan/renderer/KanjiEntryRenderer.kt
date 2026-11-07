@@ -3,6 +3,7 @@ package io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.DictionaryEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.KanjiEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TagNames
 import io.github.dokuendev.dokuenreader.dictionary.DictionaryEntry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -106,7 +107,7 @@ class KanjiEntryRenderer(
     ) {
         val tagNames = kanjiEntity.tags.split(' ').filter { it.isNotBlank() }.distinct()
         val tagMetaMap = tagMetaList.associateBy { it.name }
-        val validTagNames = tagNames.filter { it in tagMetaMap }
+        val validTagNames = tagNames.filter { TagNames.base(it) in tagMetaMap }
 
         val frequencyEntries = kanjiMetaList.filter { it.mode == "freq" }
         val rawFrequencies = frequencyEntries.map { meta ->
@@ -182,10 +183,10 @@ class KanjiEntryRenderer(
             emptyMap()
         }
         val miscStats = statsMap.filter { (name, _) ->
-            tagMetaList.any { tag -> tag.name == name && tag.category == "misc" }
+            tagMetaList.any { tag -> tag.name == TagNames.base(name) && tag.category == "misc" }
         }
         val statItems = miscStats.mapNotNull { (name, value) ->
-            val tagMeta = tagMetaList.find { it.name == name && it.category == "misc" }
+            val tagMeta = tagMetaList.find { it.name == TagNames.base(name) && it.category == "misc" }
             if (tagMeta != null) {
                 val displayName = tagMeta.notes.ifBlank { name }
                 Triple(tagMeta, displayName, value)
@@ -337,12 +338,12 @@ class KanjiEntryRenderer(
         sectionTitle: String
     ) {
         val categoryStats = statsMap.filter { (name, _) ->
-            tagMetaList.any { tag -> tag.name == name && tag.category == category }
+            tagMetaList.any { tag -> tag.name == TagNames.base(name) && tag.category == category }
         }
         if (categoryStats.isEmpty()) return
 
         val statItems = categoryStats.mapNotNull { (name, value) ->
-            val tagMeta = tagMetaList.find { it.name == name && it.category == category }
+            val tagMeta = tagMetaList.find { it.name == TagNames.base(name) && it.category == category }
             if (tagMeta != null) {
                 val displayName = tagMeta.notes.ifBlank { name }
                 Triple(tagMeta, displayName, value)

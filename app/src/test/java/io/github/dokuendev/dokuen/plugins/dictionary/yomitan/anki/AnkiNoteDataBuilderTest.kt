@@ -122,6 +122,24 @@ class AnkiNoteDataBuilderTest {
     }
 
     @Test
+    fun testTagMetaIsFoundByTheNameBeforeAColon() {
+        val noteData = AnkiNoteDataBuilder.buildTermNoteData(
+            terms = listOf(term("Jitendex", "[\"to eat\"]", definitionTags = "v1 vt:archaic")),
+            tagMetaList = listOf(
+                tag("Jitendex", "v1", "partOfSpeech", 0, "Ichidan verb"),
+                tag("Jitendex", "vt", "partOfSpeech", -3, "transitive verb")
+            ),
+            termMetaList = emptyList(),
+            cloze = null
+        )
+
+        assertEquals(
+            listOf(AnkiTagItem("vt:archaic", "transitive verb"), AnkiTagItem("v1", "Ichidan verb")),
+            noteData.definitions[0].definitionTags
+        )
+    }
+
+    @Test
     fun testTermTagsAreMergedAcrossRows() {
         val noteData = AnkiNoteDataBuilder.buildTermNoteData(
             terms = listOf(

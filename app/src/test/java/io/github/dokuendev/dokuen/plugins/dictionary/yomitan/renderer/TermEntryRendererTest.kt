@@ -1373,4 +1373,32 @@ class TermEntryRendererTest {
         // Must be exactly "lookup:?kanji=語", not "lookup:語" or "?kanji=語"
         assertEquals("lookup:?kanji=語", hwSpans[0].linkUrl)
     }
+
+    @Test
+    fun `render finds a tag's metadata by the part of its name before a colon`() {
+        val spanGenerator = SpanGenerator()
+        val renderer = TermEntryRenderer(StructuredContentRenderer(CssProcessor(), spanGenerator), spanGenerator)
+        val termEntity = createTestTermEntity(expression = "走る", reading = "はしる").copy(
+            definitionTags = "v5r:archaic",
+            termTags = "news:1"
+        )
+        val tagMetaList = listOf(
+            TagMetaEntity(
+                dictionary = "test-dictionary", name = "v5r", category = "partOfSpeech",
+                order = 0, notes = "Godan verb", score = 0
+            ),
+            TagMetaEntity(
+                dictionary = "test-dictionary", name = "news", category = "frequent",
+                order = 0, notes = "Frequent", score = 0
+            )
+        )
+
+        val body = renderer.render(termEntity, tagMetaList).body
+
+        fun badge(text: String) = body.styledSpans.single { body.text.substring(it.startIndex, it.endIndex) == text }
+        assertEquals(TagRenderer.getCategoryColor("partOfSpeech"), badge(" v5r:archaic ").style.textBackgroundColor)
+        assertEquals("Godan verb", badge(" v5r:archaic ").style.hoverText)
+        assertEquals(TagRenderer.getCategoryColor("frequent"), badge(" news:1 ").style.textBackgroundColor)
+        assertEquals("Frequent", badge(" news:1 ").style.hoverText)
+    }
 }

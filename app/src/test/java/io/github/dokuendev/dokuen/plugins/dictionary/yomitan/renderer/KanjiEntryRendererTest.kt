@@ -400,4 +400,27 @@ class KanjiEntryRendererTest {
         assertTrue("Body text should contain frequency badge dict title", bodyText.contains("JPDB Kanji Freq"))
         assertTrue("Body text should contain frequency value", bodyText.contains("150"))
     }
+
+    @Test
+    fun `render finds a tag's metadata by the part of its name before a colon`() {
+        val kanjiEntity = createTestKanjiEntity(tags = "jouyou:2010", stats = """{"deroo:old": "3878"}""")
+        val tagMetaList = listOf(
+            TagMetaEntity(
+                dictionary = "test-dictionary", name = "jouyou", category = "frequent",
+                notes = "Joyo kanji", order = 0, score = 0
+            ),
+            TagMetaEntity(
+                dictionary = "test-dictionary", name = "deroo", category = "class",
+                notes = "2001 Kanji", order = 0, score = 0
+            )
+        )
+
+        val body = KanjiEntryRenderer(SpanGenerator()).render(kanjiEntity, tagMetaList).body
+
+        assertTrue(body.text.contains(" jouyou:2010 "))
+        val badge = body.styledSpans.single { body.text.substring(it.startIndex, it.endIndex) == " jouyou:2010 " }
+        assertEquals(TagRenderer.getCategoryColor("frequent"), badge.style.textBackgroundColor)
+        assertEquals("Joyo kanji", badge.style.hoverText)
+        assertTrue(body.text.contains("| 2001 Kanji | 3878 |"))
+    }
 }

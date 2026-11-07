@@ -2,6 +2,7 @@ package io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer
 
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.DictionaryEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TagNames
 import io.github.dokuendev.dokuenreader.dictionary.InlineStyle
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.intOrNull
@@ -147,7 +148,7 @@ object TagRenderer {
         spanGenerator: SpanGenerator
     ) {
         for (tagName in tagNames) {
-            val meta = tagMetaMap[tagName]
+            val meta = tagMetaMap[TagNames.base(tagName)]
             val color = getCategoryColor(meta?.category ?: "")
             val hover = meta?.notes?.takeIf { it.isNotBlank() }
             appendTagBadge(tagName, color, hover, spanGenerator)
