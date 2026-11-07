@@ -6,7 +6,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule
-import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TagNames
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TermTags
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -79,10 +79,10 @@ object AnkiNoteDataBuilder {
             )
         }
 
-        val termTags = sortAndMerge(
+        val termTags = TermTags.sortAndMerge(
             definitionTerms.flatMap { term ->
                 splitField(term.termTags).map {
-                    createTag(
+                    TermTags.create(
                         it,
                         term.dictionary,
                         tagIndex
@@ -196,53 +196,19 @@ object AnkiNoteDataBuilder {
         )
     }
 
-    private data class Tag(val name: String, val category: String, val order: Int, val notes: String)
-
     private fun splitField(field: String?): List<String> =
         (field ?: "").split(' ').filter { it.isNotEmpty() }
 
     private fun parseArray(raw: String): List<JsonElement> =
         (runCatching { json.parseToJsonElement(raw) }.getOrNull() as? JsonArray) ?: emptyList()
 
-    private fun createTag(name: String, dictionary: String, tagIndex: Map<Pair<String, String>, TagMetaEntity>): Tag {
-        val meta = tagIndex[dictionary to TagNames.base(name)]
-        return Tag(
-            name = name,
-            category = meta?.category?.takeIf { it.isNotEmpty() } ?: "default",
-            order = meta?.order ?: 0,
-            notes = meta?.notes ?: ""
-        )
-    }
-
     private fun expandTags(
         names: List<String>,
         dictionary: String,
         tagIndex: Map<Pair<String, String>, TagMetaEntity>
     ): List<AnkiTagItem> =
-        sortAndMerge(names.map { createTag(it, dictionary, tagIndex) }).map { AnkiTagItem(it.name, it.notes) }
-
-    /** The translator's _mergeSimilarTags (same name and category) followed by its order/name sort. */
-    private fun sortAndMerge(tags: List<Tag>): List<Tag> {
-        val merged = mutableListOf<Tag>()
-        for (tag in tags) {
-            val index = merged.indexOfFirst { it.name == tag.name && it.category == tag.category }
-            if (index < 0) {
-                merged.add(tag)
-            } else {
-                val existing = merged[index]
-                merged[index] = existing.copy(
-                    order = minOf(existing.order, tag.order),
-                    notes = existing.notes.ifEmpty { tag.notes }
-                )
-            }
-        }
-        if (merged.size <= 1) return merged
-        return merged.sortedWith(
-            compareBy<Tag> { it.order }
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                .thenBy { it.name }
-        )
-    }
+        TermTags.sortAndMerge(names.map { TermTags.create(it, dictionary, tagIndex) })
+            .map { AnkiTagItem(it.name, it.notes) }
 
     private fun termFrequency(meta: TermMetaEntity, reading: String, frequencyMode: String?): AnkiFrequencyItem? {
         val data = runCatching { json.parseToJsonElement(meta.data) }.getOrNull() ?: return null
