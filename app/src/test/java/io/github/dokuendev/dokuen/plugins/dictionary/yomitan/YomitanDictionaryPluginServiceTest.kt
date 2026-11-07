@@ -1262,4 +1262,27 @@ class YomitanDictionaryPluginServiceTest {
         service.onInitialize(Bundle())
         assertEquals("", prefs.getString(YomitanDictionaryPluginService.HOST_SDK_VERSION_PREF, null))
     }
+
+    @Test
+    fun testDeinflectionBadgeKeepsTheEntrysDisplayFlags() {
+        val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
+        runBlocking { service.onInitialize(Bundle().apply { putString(PluginHostConfigKeys.UI_THEME, "light") }) }
+        val entry = DictionaryEntry(
+            headword = "食べる",
+            body = io.github.dokuendev.dokuenreader.dictionary.StyledText("to eat", null, null, null),
+            displayFlags = io.github.dokuendev.dokuenreader.dictionary.FLAG_HEADWORD_STROKE_ORDER
+        )
+        val chain = io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRuleChain(
+            listOf("-ta"),
+            listOf(io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule("-た", null)),
+            io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionSource.ALGORITHM
+        )
+
+        val decorated = service.decorateDeinflection(entry, listOf(chain))
+
+        assertEquals(
+            io.github.dokuendev.dokuenreader.dictionary.FLAG_HEADWORD_STROKE_ORDER,
+            decorated.displayFlags
+        )
+    }
 }

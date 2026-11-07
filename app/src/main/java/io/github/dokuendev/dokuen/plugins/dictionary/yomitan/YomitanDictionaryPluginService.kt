@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.anki.AnkiAudioDownloader
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.anki.AnkiAudioResult
@@ -1653,7 +1654,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
      * Puts the "Deinflected" badge and every non-empty chain in [chains] above [entry]'s body, one
      * chain per line, each led by the icon of its source, as the original's inflection rule chains.
      */
-    private fun decorateDeinflection(
+    @VisibleForTesting
+    internal fun decorateDeinflection(
         entry: DictionaryEntry,
         chains: List<InflectionRuleChain>
     ): DictionaryEntry {
@@ -1777,7 +1779,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 blockSpans = if (newBlockSpans.isEmpty()) null else newBlockSpans.toTypedArray(),
                 styledSpans = newSpans.toTypedArray(),
                 rubySpans = newRubySpans.toTypedArray()
-            )
+            ),
+            displayFlags = entry.displayFlags
         )
     }
 
