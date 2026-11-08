@@ -37,6 +37,11 @@ is. The card behaves as follows:
   title is installed. `WiktionaryDictionaries.title` and `url` build both, following the download
   page's `buildUrl` in `download.js`.
 
+The IPA dictionaries hold pronunciations and no definitions. When one is active, lookups show its
+transcriptions in the entries of the other active dictionaries (see
+[`pronunciations.md`](pronunciations.md)), so it is meant to be installed alongside a Main or
+Glossary dictionary.
+
 The language list (`WiktionaryDictionaries.LANGUAGES`) is a copy of the download page's, with the
 names it uses as string resources (`wiktionary_language_*`). A language wty adds later does not
 appear until the list is updated. `WiktionaryCatalogTest` covers the metadata parsing, the

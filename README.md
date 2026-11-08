@@ -48,6 +48,9 @@ overlay, while this plugin supplies the dictionary lookups, deinflection, and de
   Jiten) to show per-dictionary frequency badges inline with definitions. Optionally choose one
   installed frequency dictionary to sort lookup results by, with automatic detection of whether it
   is rank-based or occurrence-based.
+* **Pitch Accent and IPA Dictionaries:** Import pitch accent dictionaries (e.g. アクセント辞典) and
+  IPA dictionaries (e.g. wty-ja-en-ipa) to show each entry's pronunciations between its
+  frequencies and its definitions. See [`docs/pronunciations.md`](docs/pronunciations.md).
 * **Custom Anki Export:** Export term and kanji lookups directly to AnkiDroid using configurable
   card formats. Pick any deck and note type, map fields with the same `{expression}`, `{reading}`,
   `{glossary}`, `{tags}`, `{frequencies}`, `{sentence}`/`{cloze-*}`, and other markers used by the
@@ -184,20 +187,14 @@ the renderer without needing a full dictionary import.
 ## Contributing
 
 Contributions and pull requests are welcome. If you plan to work on something substantial, opening
-an issue first to discuss the approach is appreciated. See the [Roadmap](#roadmap) for known gaps,
-or browse the issue tracker for smaller tasks.
+an issue first to discuss the approach is appreciated. See the [Roadmap](#roadmap) for the state of
+the port, or browse the issue tracker for smaller tasks.
 
 ## Roadmap
 
-Features present in the original Yomitan browser extension that are not yet implemented in this
-port:
-
-* **Pronunciation audio in lookups:** Playback of word audio from dedicated sources such as
-  JapanesePod101 or Forvo in the lookup results. The plugin downloads such audio only for the
-  `{audio}` Anki marker, and lookups still use Android's built-in TTS.
-* **Pitch accent display:** Rendering of pitch accent graphs and downstep notation from dictionaries
-  that include pitch data (e.g. [Kanjium](https://github.com/mifunetoshiro/kanjium)). The data is
-  stored in the glossary JSON but not yet surfaced in the UI.
+Every feature of the original Yomitan browser extension that was planned for this port has now
+been ported. If you spot anything missing, please
+[open an issue](https://github.com/dokuen-dev/dokuen-plugin-yomitan/issues).
 
 ## Support
 
