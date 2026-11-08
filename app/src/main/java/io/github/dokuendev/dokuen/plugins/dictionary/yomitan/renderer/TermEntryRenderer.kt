@@ -5,6 +5,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.DictionaryEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermMetaEntity
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.DictionaryPronunciations
 import io.github.dokuendev.dokuenreader.dictionary.DictionaryEntry
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
 
@@ -77,31 +78,34 @@ class TermEntryRenderer(
         termEntity: TermEntity,
         tagMetaList: List<TagMetaEntity>,
         termMetaList: List<TermMetaEntity> = emptyList(),
-        dictionaryEntity: DictionaryEntity? = null
+        dictionaryEntity: DictionaryEntity? = null,
+        pronunciations: List<DictionaryPronunciations> = emptyList()
     ): DictionaryEntry {
-        return render(listOf(termEntity), tagMetaList, termMetaList, dictionaryEntity)
+        return render(listOf(termEntity), tagMetaList, termMetaList, dictionaryEntity, pronunciations)
     }
 
     fun render(
         termEntities: List<TermEntity>,
         tagMetaList: List<TagMetaEntity>,
         termMetaList: List<TermMetaEntity> = emptyList(),
-        dictionaryEntity: DictionaryEntity? = null
+        dictionaryEntity: DictionaryEntity? = null,
+        pronunciations: List<DictionaryPronunciations> = emptyList()
     ): DictionaryEntry {
         if (termEntities.isEmpty()) {
             return DictionaryEntry("", null, null, StyledText("", null, null, null))
         }
         if (termEntities.size == 1) {
-            return renderSingle(termEntities.first(), tagMetaList, termMetaList, dictionaryEntity)
+            return renderSingle(termEntities.first(), tagMetaList, termMetaList, dictionaryEntity, pronunciations)
         }
-        return renderGrouped(termEntities, tagMetaList, termMetaList, dictionaryEntity)
+        return renderGrouped(termEntities, tagMetaList, termMetaList, dictionaryEntity, pronunciations)
     }
 
     private fun renderSingle(
         termEntity: TermEntity,
         tagMetaList: List<TagMetaEntity>,
         termMetaList: List<TermMetaEntity> = emptyList(),
-        dictionaryEntity: DictionaryEntity? = null
+        dictionaryEntity: DictionaryEntity? = null,
+        pronunciations: List<DictionaryPronunciations> = emptyList()
     ): DictionaryEntry {
         // Basic setup - extract headword and reading
         // This establishes the structure for the fixed template rendering
@@ -254,6 +258,7 @@ class TermEntryRenderer(
         // Filter termMeta to only frequency entries
         val frequencyEntries = termMetaList.filter { it.mode == "freq" }
         appendFrequencySection(frequencyEntries, termEntity.expression, termEntity.reading)
+        PronunciationRenderer(spanGenerator).append(pronunciations, termEntity.reading)
 
         // Render definitions using StructuredContentRenderer
         // Parse glossary JSON array from TermEntity
@@ -395,7 +400,8 @@ class TermEntryRenderer(
         termEntities: List<TermEntity>,
         tagMetaList: List<TagMetaEntity>,
         termMetaList: List<TermMetaEntity> = emptyList(),
-        dictionaryEntity: DictionaryEntity? = null
+        dictionaryEntity: DictionaryEntity? = null,
+        pronunciations: List<DictionaryPronunciations> = emptyList()
     ): DictionaryEntry {
         val primaryTerm = termEntities.first()
         val headword = primaryTerm.expression
@@ -447,6 +453,7 @@ class TermEntryRenderer(
         // Frequencies section
         val frequencyEntries = termMetaList.filter { it.mode == "freq" }
         appendFrequencySection(frequencyEntries, primaryTerm.expression, primaryTerm.reading)
+        PronunciationRenderer(spanGenerator).append(pronunciations, primaryTerm.reading)
 
         // Definitions loop for each term entity in the group
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }

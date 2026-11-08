@@ -95,6 +95,14 @@ class AnkiExecutionTest {
                         styles = "", counts = null, importSuccess = true
                     )
                 )
+                db.termMetaDao().bulkAdd(
+                    listOf(
+                        TermMetaEntity(
+                            dictionary = dictTitle, expression = "痛い", mode = "pitch",
+                            data = """{"reading":"いたい","pitches":[{"position":2}]}"""
+                        )
+                    )
+                )
                 db.termDao().bulkAdd(
                     listOf(
                         TermEntity(
@@ -271,6 +279,35 @@ class AnkiExecutionTest {
         assertEquals(listOf("食べる (たべる)", "たべる"), fieldsCaptor.firstValue)
         assertEquals(setOf("dokuen", "mined"), tagsCaptor.firstValue)
         assertTrue(result is CustomActionResult.UpdateResult)
+    }
+
+    /** The text each of [entry]'s pitch accent spans covers. */
+    private fun pitchSpanTexts(entry: DictionaryEntry): List<String> {
+        val spans = entry.body.pitchAccentSpans
+        assertNotNull(spans)
+        return spans!!.map { entry.body.text.substring(it.startIndex, it.endIndex) }
+    }
+
+    @Test
+    fun spanSurvivesAnkiLinks() = runBlocking {
+        val service = newService(settings(), mockClient())
+
+        val entry = lookup(service, "痛い").entries.single { it.headword == "痛い" }
+
+        assertTrue(addPayloads(entry).isNotEmpty())
+        assertEquals(listOf("いたい"), pitchSpanTexts(entry))
+    }
+
+    @Test
+    fun spanSurvivesRelabelingAnkiLinks() = runBlocking {
+        val service = newService(settings(), mockClient())
+        val payload = addPayloads(lookup(service, "痛い").entries.single { it.headword == "痛い" }).single()
+
+        val result = service.executeAction(payload)
+
+        val entry = updatedEntry(result)
+        assertEquals(listOf("● Added: Vocab"), linkLabels(entry))
+        assertEquals(listOf("いたい"), pitchSpanTexts(entry))
     }
 
     @Test

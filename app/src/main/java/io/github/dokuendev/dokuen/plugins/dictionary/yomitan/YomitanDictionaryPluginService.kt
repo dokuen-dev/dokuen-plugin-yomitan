@@ -45,6 +45,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.shortestLeng
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.CssProcessor
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.LookupRenderCache
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.YomitanRenderer
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.shiftedBy
 import io.github.dokuendev.dokuenreader.dictionary.BlockSpan
 import io.github.dokuendev.dokuenreader.dictionary.CustomActionContext
 import io.github.dokuendev.dokuenreader.dictionary.CustomActionResult
@@ -57,6 +58,7 @@ import io.github.dokuendev.dokuenreader.dictionary.HeadwordSpan
 import io.github.dokuendev.dokuenreader.dictionary.ImageRequestResult
 import io.github.dokuendev.dokuenreader.dictionary.ImageRequestSource
 import io.github.dokuendev.dokuenreader.dictionary.InlineStyle
+import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan
 import io.github.dokuendev.dokuenreader.dictionary.RubySpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledSpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
@@ -650,6 +652,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         val styledSpans = mutableListOf<StyledSpan>()
         val rubySpans = mutableListOf<RubySpan>()
         val blockSpans = mutableListOf<BlockSpan>()
+        val pitchAccentSpans = mutableListOf<PitchAccentSpan>()
 
         for ((index, entry) in entriesToMerge.withIndex()) {
             val startOffset = textBuilder.length
@@ -660,6 +663,9 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             }
             entry.body.rubySpans?.forEach { span ->
                 rubySpans.add(RubySpan(span.startIndex + startOffset, span.endIndex + startOffset, span.rubyText))
+            }
+            entry.body.pitchAccentSpans?.forEach { span ->
+                pitchAccentSpans.add(span.shiftedBy(startOffset))
             }
             entry.body.blockSpans?.forEach { span ->
                 blockSpans.add(
@@ -683,6 +689,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         }
 
         val blockSpansArray = if (blockSpans.isEmpty()) null else blockSpans.toTypedArray()
+        val pitchAccentSpansArray = if (pitchAccentSpans.isEmpty()) null else pitchAccentSpans.toTypedArray()
 
         val firstFlags = entriesToMerge.first().displayFlags
         val mergedDisplayFlags = if (entriesToMerge.all { it.displayFlags == firstFlags }) firstFlags else 0
@@ -695,7 +702,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 text = textBuilder.toString(),
                 styledSpans = styledSpans.toTypedArray(),
                 rubySpans = rubySpans.toTypedArray(),
-                blockSpans = blockSpansArray
+                blockSpans = blockSpansArray,
+                pitchAccentSpans = pitchAccentSpansArray
             ),
             displayFlags = mergedDisplayFlags
         )
@@ -840,7 +848,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 text = textBuilder.toString(),
                 styledSpans = newStyledSpans.toTypedArray(),
                 rubySpans = entry.body.rubySpans,
-                blockSpans = entry.body.blockSpans
+                blockSpans = entry.body.blockSpans,
+                pitchAccentSpans = entry.body.pitchAccentSpans
             ),
             displayFlags = entry.displayFlags
         )
@@ -997,8 +1006,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
     /**
      * [entry] with each of its action links for [ref] relabeled from [context]'s writes and
      * recolored from its statuses. A label can change length, so every index at or after the end
-     * of a relabeled link (text, styled, ruby and block spans alike) is shifted to match, keeping
-     * the rest of the entry in place.
+     * of a relabeled link (text, styled, ruby, block, and pitch accent spans alike) is shifted to
+     * match, keeping the rest of the entry in place.
      */
     private fun restyleAnkiLinks(entry: DictionaryEntry, ref: AnkiLinkRef, context: AnkiLinkContext): DictionaryEntry {
         val body = entry.body
@@ -1006,6 +1015,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         var styledSpans = body.styledSpans?.toList() ?: return entry
         var rubySpans = body.rubySpans?.toList()
         var blockSpans = body.blockSpans?.toList()
+        var pitchAccentSpans = body.pitchAccentSpans?.toList()
         // The last link first: relabeling a link only moves what comes after it, so the links
         // still to be relabeled keep their indices.
         val links =
@@ -1047,6 +1057,11 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                     backgroundColor = it.backgroundColor
                 )
             }
+            // Only the span's two indices move, since its mora lengths are relative to it. A
+            // span lies wholly before or wholly after a link, so its start decides.
+            pitchAccentSpans = pitchAccentSpans?.map {
+                if (it.startIndex >= end) it.shiftedBy(delta) else it
+            }
         }
         return DictionaryEntry(
             headword = entry.headword,
@@ -1056,7 +1071,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 text = text,
                 styledSpans = styledSpans.toTypedArray(),
                 rubySpans = rubySpans?.toTypedArray(),
-                blockSpans = blockSpans?.toTypedArray()
+                blockSpans = blockSpans?.toTypedArray(),
+                pitchAccentSpans = pitchAccentSpans?.toTypedArray()
             ),
             displayFlags = entry.displayFlags
         )
@@ -1184,7 +1200,13 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 val styles = cache.styles(primaryMatch.term.dictionary)
 
                 val terms = itemGroup.map { it.term }
-                val entry = renderer.renderTermEntries(terms, styles, activeDictionaries, cache)
+                val entry = renderer.renderTermEntries(
+                    terms,
+                    styles,
+                    activeDictionaries,
+                    cache,
+                    showPronunciations = renderedEntries.isEmpty()
+                )
 
                 val chains = itemGroup.mergedChains()
                 val finalEntry = if (chains.any { it.rules.isNotEmpty() }) {
@@ -1770,6 +1792,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             )
         }
 
+        val newPitchAccentSpans = entry.body.pitchAccentSpans?.map { it.shiftedBy(shift) }
+
         return DictionaryEntry(
             headword = entry.headword,
             pronunciation = entry.pronunciation,
@@ -1778,7 +1802,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 text = newText,
                 blockSpans = if (newBlockSpans.isEmpty()) null else newBlockSpans.toTypedArray(),
                 styledSpans = newSpans.toTypedArray(),
-                rubySpans = newRubySpans.toTypedArray()
+                rubySpans = newRubySpans.toTypedArray(),
+                pitchAccentSpans = newPitchAccentSpans?.toTypedArray()
             ),
             displayFlags = entry.displayFlags
         )

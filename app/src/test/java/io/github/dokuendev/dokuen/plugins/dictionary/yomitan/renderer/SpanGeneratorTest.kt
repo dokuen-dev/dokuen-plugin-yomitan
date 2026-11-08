@@ -1,6 +1,8 @@
 package io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer
 
 import io.github.dokuendev.dokuenreader.dictionary.InlineStyle
+import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -1572,5 +1574,88 @@ class SpanGeneratorTest {
         assertEquals(0xFFF0F0F0.toInt(), blockSpan.backgroundColor)
         assertEquals("①", blockSpan.listMarker)
         assertEquals(3, blockSpan.indentLevel)
+    }
+
+    @Test
+    fun `build includes pitch accent spans sorted by start index`() {
+        val generator = SpanGenerator()
+        generator.appendText("いたい はし")
+        generator.addPitchAccentSpan(4, 6, intArrayOf(1, 1), "LHH", null, null)
+        generator.addPitchAccentSpan(0, 3, intArrayOf(1, 1, 1), "LHLL", intArrayOf(1), intArrayOf(2))
+
+        val spans = generator.build().pitchAccentSpans!!
+
+        assertEquals(listOf(0, 4), spans.map { it.startIndex })
+        assertEquals(3, spans[0].endIndex)
+        assertEquals("LHLL", spans[0].pitchPattern)
+        assertArrayEquals(intArrayOf(1), spans[0].nasalMorae)
+        assertArrayEquals(intArrayOf(2), spans[0].devoicedMorae)
+        assertNull(spans[1].nasalMorae)
+    }
+
+    @Test
+    fun `build gives null pitch accent spans when there are none`() {
+        val generator = SpanGenerator()
+        generator.appendText("text")
+
+        assertNull(generator.build().pitchAccentSpans)
+    }
+
+    @Test
+    fun `build rejects a pitch accent span past the end of the text`() {
+        val generator = SpanGenerator()
+        generator.appendText("いたい")
+        generator.addPitchAccentSpan(0, 4, intArrayOf(1, 1, 2), "LHLL", null, null)
+
+        val exception = assertThrows(IllegalStateException::class.java) { generator.build() }
+
+        assertTrue(exception.message!!.contains("PitchAccentSpan[0]"))
+        assertTrue(exception.message!!.contains("exceeds text length 3"))
+    }
+
+    @Test
+    fun `build rejects pitch accent spans the host would drop`() {
+        fun failsWith(
+            fragment: String,
+            start: Int,
+            end: Int,
+            moraLengths: IntArray,
+            pattern: String,
+            nasal: IntArray? = null,
+            devoiced: IntArray? = null
+        ) {
+            val generator = SpanGenerator()
+            generator.appendText("いたい")
+            generator.addPitchAccentSpan(start, end, moraLengths, pattern, nasal, devoiced)
+            val exception = assertThrows(IllegalStateException::class.java) { generator.build() }
+            assertTrue(exception.message!!, exception.message!!.contains(fragment))
+        }
+
+        val three = intArrayOf(1, 1, 1)
+        failsWith("negative startIndex", -1, 2, three, "LHLL")
+        failsWith("exceeds text length", 1, 4, three, "LHLL")
+        failsWith(">= endIndex", 2, 2, intArrayOf(1), "LH")
+        failsWith("no mora lengths", 0, 3, intArrayOf(), "L")
+        failsWith("non-positive mora length", 0, 3, intArrayOf(2, 0, 1), "LHLL")
+        failsWith("do not add up", 0, 3, intArrayOf(1, 1, 2), "LHLL")
+        failsWith("is not the mora count plus one", 0, 3, three, "LHL")
+        failsWith("other than H and L", 0, 3, three, "LHLX")
+        failsWith("nasal mora index out of range", 0, 3, three, "LHLL", nasal = intArrayOf(3))
+        failsWith("nasal mora index out of range", 0, 3, three, "LHLL", nasal = intArrayOf(-1))
+        failsWith("devoiced mora index out of range", 0, 3, three, "LHLL", devoiced = intArrayOf(3))
+    }
+
+    @Test
+    fun `shiftedBy moves only the indices`() {
+        val span = PitchAccentSpan(2, 5, intArrayOf(1, 2), "LHH", intArrayOf(1), intArrayOf(0))
+
+        val moved = span.shiftedBy(10)
+
+        assertEquals(12, moved.startIndex)
+        assertEquals(15, moved.endIndex)
+        assertArrayEquals(intArrayOf(1, 2), moved.moraLengths)
+        assertEquals("LHH", moved.pitchPattern)
+        assertArrayEquals(intArrayOf(1), moved.nasalMorae)
+        assertArrayEquals(intArrayOf(0), moved.devoicedMorae)
     }
 }

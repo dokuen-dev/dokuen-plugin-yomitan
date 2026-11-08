@@ -3,9 +3,11 @@ package io.github.dokuendev.dokuen.plugins.dictionary.yomitan
 import io.github.dokuendev.dokuenreader.dictionary.BlockSpan
 import io.github.dokuendev.dokuenreader.dictionary.DictionaryEntry
 import io.github.dokuendev.dokuenreader.dictionary.InlineStyle
+import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan
 import io.github.dokuendev.dokuenreader.dictionary.RubySpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledSpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -805,5 +807,43 @@ class DictionaryEntrySerializerTest {
                 deserializedEntry.body.styledSpans!![0].style.textBackgroundColor
             )
         }
+    }
+
+    @Test
+    fun testPitchAccentSpansRoundTrip() {
+        val entry = DictionaryEntry(
+            headword = "いたい",
+            body = StyledText(
+                text = "いたい [2]",
+                pitchAccentSpans = arrayOf(
+                    PitchAccentSpan(0, 3, intArrayOf(1, 1, 1), "LHLL", intArrayOf(1), intArrayOf(2)),
+                    PitchAccentSpan(4, 6, intArrayOf(1, 1), "LHH", null, null)
+                )
+            )
+        )
+
+        val restored = DictionaryEntrySerializer.fromJson(DictionaryEntrySerializer.toJson(listOf(entry)))
+
+        val spans = restored.single().body.pitchAccentSpans!!
+        assertEquals(2, spans.size)
+        assertEquals(0, spans[0].startIndex)
+        assertEquals(3, spans[0].endIndex)
+        assertArrayEquals(intArrayOf(1, 1, 1), spans[0].moraLengths)
+        assertEquals("LHLL", spans[0].pitchPattern)
+        assertArrayEquals(intArrayOf(1), spans[0].nasalMorae)
+        assertArrayEquals(intArrayOf(2), spans[0].devoicedMorae)
+        assertEquals(4, spans[1].startIndex)
+        assertArrayEquals(intArrayOf(1, 1), spans[1].moraLengths)
+        assertNull(spans[1].nasalMorae)
+        assertNull(spans[1].devoicedMorae)
+    }
+
+    @Test
+    fun testNoPitchAccentSpansStayNull() {
+        val entry = DictionaryEntry(headword = "a", body = StyledText(text = "a"))
+
+        val restored = DictionaryEntrySerializer.fromJson(DictionaryEntrySerializer.toJson(listOf(entry)))
+
+        assertNull(restored.single().body.pitchAccentSpans)
     }
 }

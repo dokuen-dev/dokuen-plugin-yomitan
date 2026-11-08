@@ -4,6 +4,7 @@ import io.github.dokuendev.dokuenreader.dictionary.BlockSpan
 import io.github.dokuendev.dokuenreader.dictionary.DictionaryEntry
 import io.github.dokuendev.dokuenreader.dictionary.HeadwordSpan
 import io.github.dokuendev.dokuenreader.dictionary.InlineStyle
+import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan
 import io.github.dokuendev.dokuenreader.dictionary.RubySpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledSpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
@@ -88,8 +89,36 @@ object DictionaryEntrySerializer {
             json.put("rubySpans", rubiesJson)
         }
 
+        styledText.pitchAccentSpans?.let { spans ->
+            val spansJson = JSONArray()
+            for (span in spans) {
+                spansJson.put(pitchAccentSpanToJson(span))
+            }
+            json.put("pitchAccentSpans", spansJson)
+        }
+
         return json
     }
+
+    private fun pitchAccentSpanToJson(span: PitchAccentSpan): JSONObject {
+        val json = JSONObject()
+        json.put("startIndex", span.startIndex)
+        json.put("endIndex", span.endIndex)
+        json.put("moraLengths", intArrayToJson(span.moraLengths))
+        json.put("pitchPattern", span.pitchPattern)
+        span.nasalMorae?.let { json.put("nasalMorae", intArrayToJson(it)) }
+        span.devoicedMorae?.let { json.put("devoicedMorae", intArrayToJson(it)) }
+        return json
+    }
+
+    private fun intArrayToJson(values: IntArray): JSONArray {
+        val array = JSONArray()
+        for (value in values) array.put(value)
+        return array
+    }
+
+    private fun jsonToIntArray(array: JSONArray): IntArray =
+        IntArray(array.length()) { array.getInt(it) }
 
     private fun styledSpanToJson(span: StyledSpan): JSONObject {
         val json = JSONObject()
@@ -215,11 +244,33 @@ object DictionaryEntrySerializer {
         } else {
             null
         }
+        val pitchAccentSpans = if (json.has("pitchAccentSpans")) {
+            val spansJson = json.getJSONArray("pitchAccentSpans")
+            val list = mutableListOf<PitchAccentSpan>()
+            for (i in 0 until spansJson.length()) {
+                list.add(jsonToPitchAccentSpan(spansJson.getJSONObject(i)))
+            }
+            list.toTypedArray()
+        } else {
+            null
+        }
         return StyledText(
             text = text,
             blockSpans = blockSpans,
             styledSpans = styledSpans,
-            rubySpans = rubySpans
+            rubySpans = rubySpans,
+            pitchAccentSpans = pitchAccentSpans
+        )
+    }
+
+    private fun jsonToPitchAccentSpan(json: JSONObject): PitchAccentSpan {
+        return PitchAccentSpan(
+            startIndex = json.getInt("startIndex"),
+            endIndex = json.getInt("endIndex"),
+            moraLengths = jsonToIntArray(json.getJSONArray("moraLengths")),
+            pitchPattern = json.getString("pitchPattern"),
+            nasalMorae = if (json.has("nasalMorae")) jsonToIntArray(json.getJSONArray("nasalMorae")) else null,
+            devoicedMorae = if (json.has("devoicedMorae")) jsonToIntArray(json.getJSONArray("devoicedMorae")) else null
         )
     }
 

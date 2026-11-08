@@ -4,6 +4,9 @@ import android.util.Log
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.AppDatabase
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.KanjiEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermMetaEntity
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.DictionaryPronunciations
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.Pronunciations
 import io.github.dokuendev.dokuenreader.dictionary.DictionaryEntry
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
 
@@ -168,6 +171,32 @@ class YomitanRenderer(
     }
 
     /**
+     * The pronunciation groups of [headword]'s expression and reading. The tags of each
+     * dictionary that has pitch or IPA rows come from that dictionary's own tag bank, which may
+     * not be the entry's dictionary.
+     */
+    private suspend fun pronunciationsFor(
+        headword: TermEntity,
+        termMetaList: List<TermMetaEntity>,
+        activeDictionaries: List<String>,
+        cache: LookupRenderCache?
+    ): List<DictionaryPronunciations> {
+        val dictionaries = Pronunciations.dictionariesWithRows(termMetaList)
+        if (dictionaries.isEmpty()) return emptyList()
+        val tagMeta = dictionaries.flatMap { dictionary ->
+            cache?.tagMeta(dictionary) ?: try {
+                database.tagMetaDao().findAllForDictionary(dictionary)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to load tag metadata for dictionary '$dictionary'", e)
+                emptyList()
+            }
+        }
+        return Pronunciations.group(
+            Pronunciations.forHeadword(termMetaList, headword.expression, headword.reading, activeDictionaries, tagMeta)
+        )
+    }
+
+    /**
      * Render a term dictionary entry.
      *
      * This method is the main entry point for rendering term entries. It:
@@ -204,11 +233,16 @@ class YomitanRenderer(
         return renderTermEntries(listOf(termEntity), dictionaryStyles, activeDictionaries)
     }
 
+    /**
+     * @param showPronunciations whether to add the pronunciation section. The service passes true
+     * only for an entry's first block, so the section appears once per entry.
+     */
     suspend fun renderTermEntries(
         termEntities: List<TermEntity>,
         dictionaryStyles: String,
         activeDictionaries: List<String>,
-        cache: LookupRenderCache? = null
+        cache: LookupRenderCache? = null,
+        showPronunciations: Boolean = true
     ): DictionaryEntry {
         if (termEntities.isEmpty()) {
             return DictionaryEntry("", null, null, StyledText("", null, null, null))
@@ -241,6 +275,12 @@ class YomitanRenderer(
             emptyList()
         }
 
+        val pronunciations = if (showPronunciations) {
+            pronunciationsFor(firstEntity, termMetaList, activeDictionaries, cache)
+        } else {
+            emptyList()
+        }
+
         // Create a fresh SpanGenerator for this entry
         val spanGenerator = SpanGenerator()
 
@@ -265,7 +305,7 @@ class YomitanRenderer(
 
         // Delegate to TermEntryRenderer for grouped template rendering
         return try {
-            termEntryRenderer.render(termEntities, tagMetaList, termMetaList, dictionaryEntity)
+            termEntryRenderer.render(termEntities, tagMetaList, termMetaList, dictionaryEntity, pronunciations)
         } catch (e: Exception) {
             // Wrap any rendering errors with diagnostic information
             throw RenderingException(

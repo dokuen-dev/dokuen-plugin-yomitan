@@ -2,6 +2,7 @@ package io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer
 
 import io.github.dokuendev.dokuenreader.dictionary.BlockSpan
 import io.github.dokuendev.dokuenreader.dictionary.InlineStyle
+import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan
 import io.github.dokuendev.dokuenreader.dictionary.RubySpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledSpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
@@ -12,7 +13,7 @@ import io.github.dokuendev.dokuenreader.dictionary.StyledText
  * This class is responsible for:
  * - Maintaining a StringBuilder for accumulated text
  * - Tracking the current character index
- * - Creating StyledSpan, BlockSpan, and RubySpan with correct ranges
+ * - Creating StyledSpan, BlockSpan, RubySpan, and PitchAccentSpan with correct ranges
  * - Validating span indices
  */
 class SpanGenerator {
@@ -35,6 +36,11 @@ class SpanGenerator {
      * Mutable list for ruby text annotations.
      */
     private val rubySpans = mutableListOf<RubySpan>()
+
+    /**
+     * Mutable list for pitch accent annotations.
+     */
+    private val pitchAccentSpans = mutableListOf<PitchAccentSpan>()
 
     /**
      * Appends text to the accumulated content.
@@ -161,19 +167,53 @@ class SpanGenerator {
     }
 
     /**
+     * Creates a PitchAccentSpan describing the pitch of a run of kana.
+     *
+     * The span covers the kana only. [moraLengths] holds the UTF-16 length of each mora and
+     * adds up to the span's length. [pitchPattern] has one H or L per mora plus one more for
+     * what follows the word. [nasalMorae] and [devoicedMorae] are 0-based mora indices, or
+     * null for none.
+     *
+     * @param startIndex The starting character index (inclusive), 0-based
+     * @param endIndex The ending character index (exclusive), 0-based
+     * @param moraLengths The length of each mora in UTF-16 code units
+     * @param pitchPattern The H and L levels, one per mora plus one
+     * @param nasalMorae The 0-based indices of the nasal morae, or null
+     * @param devoicedMorae The 0-based indices of the devoiced morae, or null
+     */
+    fun addPitchAccentSpan(
+        startIndex: Int,
+        endIndex: Int,
+        moraLengths: IntArray,
+        pitchPattern: String,
+        nasalMorae: IntArray?,
+        devoicedMorae: IntArray?
+    ) {
+        pitchAccentSpans.add(
+            PitchAccentSpan(startIndex, endIndex, moraLengths, pitchPattern, nasalMorae, devoicedMorae)
+        )
+    }
+
+    /**
      * Builds the final StyledText with validation.
      *
      * This method constructs the final StyledText object containing the
      * accumulated text and all span annotations. It validates that all
-     * span indices are within the text length bounds.
+     * span indices are within the text length bounds and that each pitch
+     * accent span is well formed.
      *
      * Validation Rules:
      * - All span startIndex >= 0
      * - All span endIndex <= text.length
-     * - All span startIndex <= endIndex
+     * - All span startIndex <= endIndex (pitch accent spans need startIndex < endIndex)
+     * - Pitch accent spans have at least one mora, every mora length is positive, and the
+     *   mora lengths add up to the span length
+     * - Pitch accent patterns contain only H and L, and have a length of the mora count plus one
+     * - Pitch accent nasal and devoiced mora indices are within the mora count
      *
      * @return StyledText containing the accumulated text and spans
-     * @throws IllegalStateException if any span has invalid indices
+     * @throws IllegalStateException if any span has invalid indices or, for a pitch accent
+     *   span, invalid mora data
      */
     fun build(): StyledText {
         val text = textBuilder.toString()
@@ -221,6 +261,44 @@ class SpanGenerator {
             }
         }
 
+        // Validate PitchAccentSpans. The host drops any pitch accent span that fails these checks,
+        // so a span that fails them here is a bug in the plugin.
+        pitchAccentSpans.forEachIndexed { index, span ->
+            val name = "PitchAccentSpan[$index]"
+            val moraLengths = span.moraLengths
+            if (span.startIndex < 0) {
+                errors.add("$name has negative startIndex: ${span.startIndex}")
+            }
+            if (span.endIndex > textLength) {
+                errors.add("$name endIndex ${span.endIndex} exceeds text length $textLength")
+            }
+            if (span.startIndex >= span.endIndex) {
+                errors.add("$name has startIndex ${span.startIndex} >= endIndex ${span.endIndex}")
+            }
+            if (moraLengths.isEmpty()) {
+                errors.add("$name has no mora lengths")
+            }
+            if (moraLengths.any { it <= 0 }) {
+                errors.add("$name has a non-positive mora length")
+            }
+            // Summed as a Long so that huge values cannot wrap around to the expected total.
+            if (moraLengths.sumOf { it.toLong() } != span.endIndex.toLong() - span.startIndex.toLong()) {
+                errors.add("$name mora lengths do not add up to its range")
+            }
+            if (span.pitchPattern.length != moraLengths.size + 1) {
+                errors.add("$name pitchPattern length ${span.pitchPattern.length} is not the mora count plus one")
+            }
+            if (span.pitchPattern.any { it != 'H' && it != 'L' }) {
+                errors.add("$name pitchPattern has a character other than H and L")
+            }
+            if (span.nasalMorae?.any { it < 0 || it >= moraLengths.size } == true) {
+                errors.add("$name has a nasal mora index out of range")
+            }
+            if (span.devoicedMorae?.any { it < 0 || it >= moraLengths.size } == true) {
+                errors.add("$name has a devoiced mora index out of range")
+            }
+        }
+
         // If there are validation errors, throw exception with diagnostic information
         if (errors.isNotEmpty()) {
             val errorMessage = buildString {
@@ -230,7 +308,7 @@ class SpanGenerator {
                 errors.forEach { error ->
                     appendLine("  - $error")
                 }
-                appendLine("Total spans: ${blockSpans.size} block, ${styledSpans.size} styled, ${rubySpans.size} ruby")
+                appendLine("Total spans: ${blockSpans.size} block, ${styledSpans.size} styled, ${rubySpans.size} ruby, ${pitchAccentSpans.size} pitch accent")
             }
             throw IllegalStateException(errorMessage)
         }
@@ -240,16 +318,28 @@ class SpanGenerator {
         val sortedBlockSpans = blockSpans.sortedBy { it.startIndex }
         val sortedStyledSpans = styledSpans.sortedBy { it.startIndex }
         val sortedRubySpans = rubySpans.sortedBy { it.startIndex }
+        val sortedPitchAccentSpans = pitchAccentSpans.sortedBy { it.startIndex }
 
         val blockSpanArray = if (sortedBlockSpans.isEmpty()) null else sortedBlockSpans.toTypedArray()
         val styledSpanArray = if (sortedStyledSpans.isEmpty()) null else sortedStyledSpans.toTypedArray()
         val rubySpanArray = if (sortedRubySpans.isEmpty()) null else sortedRubySpans.toTypedArray()
 
+        val pitchAccentSpanArray =
+            if (sortedPitchAccentSpans.isEmpty()) null else sortedPitchAccentSpans.toTypedArray()
+
         return StyledText(
             text = text,
             blockSpans = blockSpanArray,
             styledSpans = styledSpanArray,
-            rubySpans = rubySpanArray
+            rubySpans = rubySpanArray,
+            pitchAccentSpans = pitchAccentSpanArray
         )
     }
 }
+
+/**
+ * Returns a copy of this span moved by [offset] characters. Only the two indices change, because
+ * [PitchAccentSpan.moraLengths] is relative to the span.
+ */
+fun PitchAccentSpan.shiftedBy(offset: Int): PitchAccentSpan =
+    PitchAccentSpan(startIndex + offset, endIndex + offset, moraLengths, pitchPattern, nasalMorae, devoicedMorae)
