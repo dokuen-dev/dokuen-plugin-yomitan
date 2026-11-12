@@ -6,6 +6,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.Pronunciations
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TermTags
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -27,11 +28,12 @@ object AnkiNoteDataBuilder {
     /**
      * @param terms every term row shown for one grouped headword (same expression and
      *   reading), in display order.
-     * @param tagMetaList tag-bank rows for every dictionary that appears in [terms].
+     * @param tagMetaList tag-bank rows for every dictionary that appears in [terms], and for every
+     *   dictionary with pronunciation rows in [termMetaList].
      * @param termMetaList term-meta rows for the headword's expression across the active
-     *   dictionaries; only frequency rows are used.
+     *   dictionaries. Frequency, pitch, and ipa rows are used.
      * @param dictionaryOrder active dictionary titles in priority order, used to order
-     *   frequencies the way the original does.
+     *   frequencies and pronunciations the way the original does.
      * @param inflectionRuleChains the distinct inflection rule chains that matched this
      *   headword; an empty chain means an uninflected match.
      * @param dictionaryStyles the raw styles.css of each dictionary in [terms], by title;
@@ -107,6 +109,13 @@ object AnkiNoteDataBuilder {
             termTags = termTags,
             wordClasses = wordClasses.toList(),
             inflectionRuleChains = inflectionRuleChains,
+            pronunciations = Pronunciations.forHeadword(
+                termMetaList,
+                primary.expression,
+                primary.reading,
+                dictionaryOrder,
+                tagMetaList
+            ),
             frequencies = frequencies,
             dictionary = primary.dictionary,
             dictionaryAlias = primary.dictionary,

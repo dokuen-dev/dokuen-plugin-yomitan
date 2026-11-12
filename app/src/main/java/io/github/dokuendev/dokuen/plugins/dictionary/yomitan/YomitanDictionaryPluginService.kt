@@ -40,6 +40,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.FormOfItem
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRuleChain
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionSource
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.JapaneseDeinflector
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.Pronunciations
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.mergeChain
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.shortestLength
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.CssProcessor
@@ -894,13 +895,6 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
 
         return appendAnkiActionLinks(linkedEntry, formats, settings, links) {
             val primaryTerm = groupTerms.first()
-            val tagMetaList = groupTerms.map { it.dictionary }.distinct().flatMap { dictionary ->
-                try {
-                    db.tagMetaDao().findAllForDictionary(dictionary)
-                } catch (e: Exception) {
-                    emptyList()
-                }
-            }
             // Frequency dictionaries are standalone (no term_bank of their own), so their
             // term_meta rows live under a different dictionary title than this term's own -
             // query across every active dictionary, not just primaryTerm.dictionary. This
@@ -909,6 +903,16 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 db.termMetaDao().findByExpressionBulk(listOf(primaryTerm.expression), activeDictionaries)
             } catch (e: Exception) {
                 emptyList()
+            }
+            // Pronunciation tags are defined in the pronunciation dictionary's own tag bank.
+            val tagDictionaries =
+                (groupTerms.map { it.dictionary } + Pronunciations.dictionariesWithRows(termMetaList)).distinct()
+            val tagMetaList = tagDictionaries.flatMap { dictionary ->
+                try {
+                    db.tagMetaDao().findAllForDictionary(dictionary)
+                } catch (e: Exception) {
+                    emptyList()
+                }
             }
             val dictionaryStyles = groupTerms.map { it.dictionary }.distinct().associateWith { dictionary ->
                 try {

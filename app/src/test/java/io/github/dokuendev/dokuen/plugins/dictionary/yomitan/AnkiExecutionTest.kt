@@ -23,6 +23,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.anki.FakeAnkiHttp
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.AppDatabase
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.DictionaryEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.KanjiEntity
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermMetaEntity
 import io.github.dokuendev.dokuenreader.dictionary.CustomActionResult
@@ -324,6 +325,74 @@ class AnkiExecutionTest {
         val fieldsCaptor = argumentCaptor<List<String>>()
         verify(client).addNote(any(), any(), fieldsCaptor.capture(), any())
         assertEquals(listOf("痛い", "<ul><li>adverbial</li><li>continuative stem</li></ul>"), fieldsCaptor.firstValue)
+    }
+
+    @Test
+    fun pronunciationTagsComeFromThePronunciationDictionary() = runBlocking {
+        val terms = "Terms"
+        val ipa = "IPA"
+        withContext(Dispatchers.IO) {
+            for (title in listOf(terms, ipa)) {
+                db.dictionaryDao().insertDictionary(
+                    DictionaryEntity(
+                        title = title, revision = "1.0", sequenced = false, version = 3,
+                        importDate = System.currentTimeMillis(), prefixWildcardsSupported = true,
+                        styles = "", counts = null, importSuccess = true
+                    )
+                )
+            }
+            db.termDao().bulkAdd(
+                listOf(
+                    TermEntity(
+                        dictionary = terms, expression = "好き", reading = "すき", definitionTags = "",
+                        rules = "", score = 100.0, sequence = 1, termTags = "", glossary = "[\"liked\"]"
+                    )
+                )
+            )
+            db.termMetaDao().bulkAdd(
+                listOf(
+                    TermMetaEntity(
+                        dictionary = ipa, expression = "好き", mode = "ipa",
+                        data = """{"reading":"すき","transcriptions":[{"ipa":"[sɨᵝkʲi]","tags":["大阪","東京"]}]}"""
+                    )
+                )
+            )
+            // Only the pronunciation dictionary defines 東京, and its order puts it before 大阪.
+            db.tagMetaDao().bulkAdd(
+                listOf(
+                    TagMetaEntity(
+                        dictionary = ipa, name = "東京", category = "dialect", order = -1, notes = "", score = 0
+                    )
+                )
+            )
+        }
+        app.getSharedPreferences("yomitan_prefs", Application.MODE_PRIVATE).edit()
+            .putString("installed_dictionaries", "$terms,$ipa")
+            .putString("active_dictionaries", "$terms,$ipa")
+            .commit()
+        val client = mockClient()
+        val transcriptionFormat = format(
+            fields = mapOf(
+                "Front" to AnkiField(value = "{expression}"),
+                "Back" to AnkiField(value = "{phonetic-transcriptions}")
+            )
+        )
+        val service = newService(settings(transcriptionFormat), client)
+        val payload = addPayloads(lookup(service, "好き").entries.single { it.headword == "好き" }).single()
+
+        service.executeAction(payload)
+
+        val fieldsCaptor = argumentCaptor<List<String>>()
+        verify(client).addNote(any(), any(), fieldsCaptor.capture(), any())
+        assertEquals(
+            listOf(
+                "好き",
+                "<ul><li class=\"pronunciation\" data-pronunciation-type=\"phonetic-transcription\"><i>(" +
+                    "<span class=\"tag\" data-details=\"東京\">東京</span>, " +
+                    "<span class=\"tag\" data-details=\"大阪\">大阪</span>)</i> [sɨᵝkʲi]</li></ul>"
+            ),
+            fieldsCaptor.firstValue
+        )
     }
 
     @Test

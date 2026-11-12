@@ -5,6 +5,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.KanjiMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermMetaEntity
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.PitchPosition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -281,5 +282,135 @@ class AnkiNoteDataBuilderTest {
             meanings = "[]", stats = "{\"strokes\": \"9\"}"
         )
         assertNull(AnkiNoteDataBuilder.buildKanjiNoteData(kanji).strokeCount)
+    }
+
+    private val pronunciationMarkers = listOf(
+        "pitch-accents",
+        "pitch-accent-graphs",
+        "pitch-accent-graphs-jj",
+        "pitch-accent-positions",
+        "pitch-accent-categories",
+        "phonetic-transcriptions"
+    )
+
+    private fun pronunciationNote(
+        metas: List<TermMetaEntity>,
+        tagMetaList: List<TagMetaEntity> = emptyList(),
+        dictionaryOrder: List<String> = emptyList()
+    ) = AnkiNoteDataBuilder.buildTermNoteData(
+        terms = listOf(term("Jitendex", "[\"to eat\"]", rules = "v1")),
+        tagMetaList = tagMetaList,
+        termMetaList = metas,
+        cloze = null,
+        dictionaryOrder = dictionaryOrder
+    )
+
+    private fun render(marker: String, data: AnkiNoteData) = AnkiTemplateEngine.renderField("{$marker}", data).text
+
+    private fun assertAllPronunciationMarkersEmpty(data: AnkiNoteData) {
+        for (marker in pronunciationMarkers) {
+            assertEquals("{$marker}", "", render(marker, data))
+        }
+    }
+
+    private fun pitchRow(dictionary: String, data: String, id: Long = 0) =
+        TermMetaEntity(id = id, dictionary = dictionary, expression = "食べる", mode = "pitch", data = data)
+
+    private fun ipaRow(data: String) =
+        TermMetaEntity(dictionary = "IPA", expression = "食べる", mode = "ipa", data = data)
+
+    private fun downstep(mora: Int) = "<span style=\"display:inline;\"><span>[</span><span>$mora</span><span>]</span></span>"
+
+    @Test
+    fun pronunciationMarkersAreEmptyWithoutPronunciationRows() {
+        val metas = listOf(TermMetaEntity(dictionary = "JPDB", expression = "食べる", mode = "freq", data = "500"))
+
+        assertAllPronunciationMarkersEmpty(pronunciationNote(metas))
+    }
+
+    @Test
+    fun onePitchIsNotWrappedInAList() {
+        val data = pronunciationNote(listOf(pitchRow("NHK", "{\"reading\": \"たべる\", \"pitches\": [{\"position\": 2}]}")))
+
+        assertEquals(downstep(2), render("pitch-accent-positions", data))
+        assertEquals(
+            AnkiPronunciationHtml.text("たべる", PitchPosition.Downstep(2), emptyList(), emptyList()),
+            render("pitch-accents", data)
+        )
+        assertEquals(AnkiPronunciationHtml.graph("たべる", PitchPosition.Downstep(2)), render("pitch-accent-graphs", data))
+        assertEquals(
+            AnkiPronunciationHtml.graphJj("たべる", PitchPosition.Downstep(2)),
+            render("pitch-accent-graphs-jj", data)
+        )
+        assertEquals("kifuku", render("pitch-accent-categories", data))
+        assertEquals("<ul></ul>", render("phonetic-transcriptions", data))
+    }
+
+    @Test
+    fun aPronunciationRowWithoutDataIsIgnored() {
+        assertAllPronunciationMarkersEmpty(pronunciationNote(listOf(pitchRow("NHK", "{}"))))
+    }
+
+    @Test
+    fun aPronunciationRowForAnotherReadingIsIgnored() {
+        val data = pronunciationNote(listOf(pitchRow("NHK", "{\"reading\": \"くらべる\", \"pitches\": [{\"position\": 0}]}")))
+
+        assertAllPronunciationMarkersEmpty(data)
+    }
+
+    @Test
+    fun pitchesFollowTheDictionaryOrder() {
+        val data = pronunciationNote(
+            listOf(
+                pitchRow("Second", "{\"reading\": \"たべる\", \"pitches\": [{\"position\": 2}]}", id = 1),
+                pitchRow("First", "{\"reading\": \"たべる\", \"pitches\": [{\"position\": 0}]}", id = 2)
+            ),
+            dictionaryOrder = listOf("Jitendex", "First", "Second")
+        )
+
+        assertEquals(
+            "<ol><li>${downstep(0)}</li><li>${downstep(2)}</li></ol>",
+            render("pitch-accent-positions", data)
+        )
+        assertEquals("heiban,kifuku", render("pitch-accent-categories", data))
+    }
+
+    @Test
+    fun phoneticTranscriptionTagsAreSortedAndJoinedWithCommas() {
+        val data = pronunciationNote(
+            listOf(ipaRow("{\"reading\": \"たべる\", \"transcriptions\": [{\"ipa\": \"[tabeɾɯ]\", \"tags\": [\"b\", \"A\", \"c\"]}]}")),
+            tagMetaList = listOf(tag("IPA", "c", "dialect", -1))
+        )
+
+        assertEquals(
+            "<ul><li class=\"pronunciation\" data-pronunciation-type=\"phonetic-transcription\"><i>(" +
+                "<span class=\"tag\" data-details=\"c\">c</span>, " +
+                "<span class=\"tag\" data-details=\"A\">A</span>, " +
+                "<span class=\"tag\" data-details=\"b\">b</span>)</i> [tabeɾɯ]</li></ul>",
+            render("phonetic-transcriptions", data)
+        )
+    }
+
+    @Test
+    fun phoneticTranscriptionTextAndTagNamesAreEscaped() {
+        val data = pronunciationNote(
+            listOf(ipaRow("{\"reading\": \"たべる\", \"transcriptions\": [{\"ipa\": \"<b>\", \"tags\": [\"a<b\"]}]}"))
+        )
+
+        assertEquals(
+            "<ul><li class=\"pronunciation\" data-pronunciation-type=\"phonetic-transcription\"><i>(" +
+                "<span class=\"tag\" data-details=\"a&lt;b\">a&lt;b</span>)</i> &lt;b&gt;</li></ul>",
+            render("phonetic-transcriptions", data)
+        )
+    }
+
+    @Test
+    fun aKanjiNoteHasNoPronunciations() {
+        val kanji = KanjiEntity(
+            dictionary = "KANJIDIC", character = "食", onyomi = "", kunyomi = "", tags = "",
+            meanings = "[]", stats = null
+        )
+
+        assertAllPronunciationMarkersEmpty(AnkiNoteDataBuilder.buildKanjiNoteData(kanji))
     }
 }

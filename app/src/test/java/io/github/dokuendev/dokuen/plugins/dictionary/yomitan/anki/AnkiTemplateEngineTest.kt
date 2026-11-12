@@ -405,10 +405,7 @@ class AnkiTemplateEngineTest {
     fun testEveryStubMarkerResolvesToEmpty() {
         val stubMarkers = listOf(
             "audio", "screenshot", "clipboard-image", "clipboard-text",
-            "pitch-accents", "pitch-accent-graphs", "pitch-accent-graphs-jj",
-            "pitch-accent-positions", "pitch-accent-categories",
-            "phonetic-transcriptions", "popup-selection-text",
-            "url", "document-title"
+            "popup-selection-text", "url", "document-title"
         )
         for (marker in stubMarkers) {
             val result = AnkiTemplateEngine.renderField("{$marker}", termData)

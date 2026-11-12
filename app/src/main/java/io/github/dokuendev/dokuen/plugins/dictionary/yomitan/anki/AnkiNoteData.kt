@@ -1,5 +1,7 @@
 package io.github.dokuendev.dokuen.plugins.dictionary.yomitan.anki
 
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TermPronunciation
+
 data class AnkiClozeData(
     val sentence: String,
     val prefix: String,
@@ -68,6 +70,12 @@ data class AnkiNoteData(
      * headword; an empty inner list means the text matched uninflected.
      */
     val inflectionRuleChains: List<List<io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule>> = emptyList(),
+    /**
+     * For term entries, the headword's `pitch` and `ipa` rows, one item per row, in dictionary order.
+     * A row without phonetic transcriptions still makes `{phonetic-transcriptions}` print its
+     * `<ul>`, so an entry with only pitch rows gives `<ul></ul>`, as the original does.
+     */
+    val pronunciations: List<TermPronunciation> = emptyList(),
     val frequencies: List<AnkiFrequencyItem> = emptyList(),
     /** Title of the first definition's dictionary (terms) or the kanji's dictionary. */
     val dictionary: String = "",

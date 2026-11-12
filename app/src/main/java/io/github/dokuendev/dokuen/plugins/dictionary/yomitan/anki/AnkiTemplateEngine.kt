@@ -1,5 +1,9 @@
 package io.github.dokuendev.dokuen.plugins.dictionary.yomitan.anki
 
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.JapanesePitch
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.PhoneticTranscription
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.PitchAccent
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.Pronunciations
 import kotlin.math.floor
 
 /**
@@ -24,16 +28,8 @@ object AnkiTemplateEngine {
     private const val RANK_BASED = "rank-based"
     private const val OCCURRENCE_BASED = "occurrence-based"
 
-    /**
-     * Standard markers whose backing subsystem (pitch accent data, browser page context) does not
-     * exist in this port.
-     */
-    private val stubMarkers: Set<String> = setOf(
-        "pitch-accents", "pitch-accent-graphs", "pitch-accent-graphs-jj",
-        "pitch-accent-positions", "pitch-accent-categories",
-        "phonetic-transcriptions", "popup-selection-text",
-        "url", "document-title"
-    )
+    /** Standard markers whose backing subsystem (browser page context) does not exist in this port. */
+    private val stubMarkers: Set<String> = setOf("popup-selection-text", "url", "document-title")
 
     private val supportedMarkers: Map<String, (AnkiNoteData) -> String> = mapOf(
         "expression" to { d -> escape(d.expression) },
@@ -78,6 +74,15 @@ object AnkiTemplateEngine {
         "cloze-suffix" to { d -> d.cloze?.suffix ?: "" },
         // The original's multiLine helper around an escaped `{{context.fullQuery}}`.
         "search-query" to { d -> escape(d.searchQuery).replace("\n", "<br>") },
+        // The original's pitch-accent-list partial in each of its four formats.
+        "pitch-accents" to { d ->
+            pitchList(d) { AnkiPronunciationHtml.text(d.reading, it.position, it.nasalPositions, it.devoicePositions) }
+        },
+        "pitch-accent-graphs" to { d -> pitchList(d) { AnkiPronunciationHtml.graph(d.reading, it.position) } },
+        "pitch-accent-graphs-jj" to { d -> pitchList(d) { AnkiPronunciationHtml.graphJj(d.reading, it.position) } },
+        "pitch-accent-positions" to { d -> pitchList(d) { AnkiPronunciationHtml.downstepPosition(it.position) } },
+        "pitch-accent-categories" to { d -> pitchCategories(d) },
+        "phonetic-transcriptions" to { d -> phoneticTranscriptions(d) },
         "frequencies" to { d -> frequencies(d) },
         "single-frequency-number" to { d -> frequencyNumbers(d).joinToString("") { formatNumber(it) } },
         "frequency-harmonic-rank" to { d ->
@@ -270,6 +275,63 @@ object AnkiTemplateEngine {
             if (multiple) sb.append("</li>")
         }
         if (multiple) sb.append("</ul>")
+        return sb.toString()
+    }
+
+    /**
+     * Renders the original's pitch-accent-list partial, which lists every pitch of the entry's
+     * pronunciations grouped by dictionary. A single pitch is printed bare, and two or more are
+     * wrapped in an `<ol>`. The original's pronunciation helper prints nothing for a pitch without
+     * a reading.
+     */
+    private fun pitchList(d: AnkiNoteData, render: (PitchAccent) -> String): String {
+        val pitches = Pronunciations.group(d.pronunciations)
+            .flatMap { it.pronunciations }
+            .filterIsInstance<PitchAccent>()
+        if (pitches.isEmpty()) return ""
+        val item = { pitch: PitchAccent -> if (d.reading.isEmpty()) "" else render(pitch) }
+        if (pitches.size == 1) return item(pitches.single())
+        return pitches.joinToString("", "<ol>", "</ol>") { "<li>${item(it)}</li>" }
+    }
+
+    /**
+     * Ports the original's pitchCategories helper, which gives the category of each pitch of every
+     * pronunciation row, ungrouped and in order, with duplicates removed.
+     */
+    private fun pitchCategories(d: AnkiNoteData): String {
+        if (d.type != AnkiEntryType.TERM) return ""
+        val isVerbOrAdjective = JapanesePitch.isNonNounVerbOrAdjective(d.wordClasses)
+        val categories = LinkedHashSet<String>()
+        for (row in d.pronunciations) {
+            for (pitch in row.pronunciations.filterIsInstance<PitchAccent>()) {
+                JapanesePitch.pitchCategory(d.reading, pitch.position, isVerbOrAdjective)?.let { categories.add(it) }
+            }
+        }
+        return categories.joinToString(",")
+    }
+
+    /**
+     * Renders the original's phonetic-transcriptions partial, which lists the transcriptions of
+     * every pronunciation row, ungrouped. It therefore prints an empty `<ul></ul>` for an entry
+     * whose rows hold only pitches.
+     */
+    private fun phoneticTranscriptions(d: AnkiNoteData): String {
+        if (d.type != AnkiEntryType.TERM || d.pronunciations.isEmpty()) return ""
+        val sb = StringBuilder("<ul>")
+        for (row in d.pronunciations) {
+            for (transcription in row.pronunciations.filterIsInstance<PhoneticTranscription>()) {
+                sb.append("<li class=\"pronunciation\" data-pronunciation-type=\"phonetic-transcription\">")
+                transcription.tags.forEachIndexed { index, tag ->
+                    sb.append(if (index > 0) ", " else "<i>(")
+                    val name = escape(tag.name)
+                    sb.append("<span class=\"tag\" data-details=\"").append(name).append("\">").append(name)
+                        .append("</span>")
+                }
+                if (transcription.tags.isNotEmpty()) sb.append(")</i> ")
+                sb.append(escape(transcription.ipa)).append("</li>")
+            }
+        }
+        sb.append("</ul>")
         return sb.toString()
     }
 
