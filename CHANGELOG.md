@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## [1.6.0]
 
 ### Added
 
-- Support for pitch accent and IPA dictionaries. IPA metadata entries show their pronunciations and
-  pitch accent metadata entries draw pitch accent diagrams.
+- Support for pitch accent and IPA dictionaries. IPA metadata entries show their pronunciations,
+  and pitch accent metadata entries draw pitch accent diagrams. Requires Dokuen plugin SDK 0.10.0
+  or newer; older versions show the reading downstep number only.
 - The `{pitch-accents}`, `{pitch-accent-graphs}`, `{pitch-accent-graphs-jj}`,
   `{pitch-accent-positions}`, `{pitch-accent-categories}`, and `{phonetic-transcriptions}` Anki
   markers now work.
