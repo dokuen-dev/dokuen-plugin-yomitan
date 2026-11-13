@@ -28,6 +28,8 @@
 
 ### Fixed
 
+- A dictionary that is turned off and on again keeps its place in the search order, as shown in the
+  Dictionaries tab, instead of dropping to the lowest priority.
 - `{audio}` now URL-encodes the values it puts into request URLs, such as `{term}` and `{reading}`,
   so special characters (`&`, `#`, `+`, `/`) do not break the request.
 - Lingua Libre and Wiktionary lookups now regex-escape the term and uploader name when searching

@@ -221,16 +221,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 updateSharedPreferencesCache(titleList)
 
                 val activeJoined = prefs.getString("active_dictionaries", "") ?: ""
-                val activeList =
-                    activeJoined.split(",").filter { it.isNotEmpty() && titleList.contains(it) }.toMutableList()
+                val storedActive = activeJoined.split(",").filter { it.isNotEmpty() }.toSet()
 
-                // 2. Newly installed dictionaries active by default
-                val newlyInstalled = titleList.filter { !savedOrder.contains(it) }
-                for (newDict in newlyInstalled) {
-                    if (!activeList.contains(newDict)) {
-                        activeList.add(newDict)
-                    }
-                }
+                // 2. Newly installed dictionaries active by default. The search order is the
+                // listed order filtered to the enabled dictionaries, so a stored order that
+                // disagrees with the list is rewritten in list order.
+                val activeList = titleList.filter { it in storedActive || it !in savedOrder }
 
                 var activeSet = activeList.toSet()
 
@@ -311,9 +307,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             currentActive.add(title)
         }
-        val joined = currentActive.joinToString(",")
-        prefs.edit { putString("active_dictionaries", joined) }
-        _uiState.update { it.copy(activeDictionaries = currentActive) }
+        // A dictionary's place in the list is its search priority, so the stored order is the
+        // listed order filtered to the enabled dictionaries, whatever order they were enabled in.
+        val orderedActive = _uiState.value.installedDictionaries
+            .map { it.meta.title }
+            .filter { it in currentActive }
+        prefs.edit { putString("active_dictionaries", orderedActive.joinToString(",")) }
+        _uiState.update { it.copy(activeDictionaries = orderedActive.toSet()) }
     }
 
     /**

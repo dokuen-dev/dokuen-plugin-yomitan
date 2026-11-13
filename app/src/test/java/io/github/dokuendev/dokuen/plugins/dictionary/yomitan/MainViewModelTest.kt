@@ -395,6 +395,114 @@ class MainViewModelTest {
         assertEquals(true, uiStateReloaded.activeDictionaries.contains("Dict C")) // Active by default!
     }
 
+    private suspend fun insertDictionaries(vararg titles: String) {
+        withContext(Dispatchers.IO) {
+            for (title in titles) {
+                db.dictionaryDao().insertDictionary(
+                    DictionaryEntity(
+                        title = title, revision = "1.0", sequenced = false, version = 3,
+                        importDate = System.currentTimeMillis(), prefixWildcardsSupported = true,
+                        styles = "", counts = null, importSuccess = true
+                    )
+                )
+            }
+        }
+    }
+
+    /** The search order the lookup service reads, as a list of titles. */
+    private fun storedSearchOrder(): List<String> =
+        (app.getSharedPreferences("yomitan_prefs", Context.MODE_PRIVATE).getString("active_dictionaries", "") ?: "")
+            .split(",")
+            .filter { it.isNotEmpty() }
+
+    private fun listedTitles(viewModel: MainViewModel): List<String> =
+        viewModel.uiState.value.installedDictionaries.map { it.meta.title }
+
+    @Test
+    fun testReenablingADictionaryRestoresItsListedPosition() = runBlocking {
+        insertDictionaries("Dict A", "Dict B", "Dict C")
+        val viewModel = MainViewModel(app)
+        waitForLoaded(viewModel)
+        assertEquals(listOf("Dict A", "Dict B", "Dict C"), listedTitles(viewModel))
+        assertEquals(listOf("Dict A", "Dict B", "Dict C"), storedSearchOrder())
+
+        viewModel.toggleDictionaryActive("Dict A")
+        assertEquals(listOf("Dict B", "Dict C"), storedSearchOrder())
+        viewModel.toggleDictionaryActive("Dict A")
+
+        assertEquals(listOf("Dict A", "Dict B", "Dict C"), listedTitles(viewModel))
+        assertEquals(listOf("Dict A", "Dict B", "Dict C"), storedSearchOrder())
+    }
+
+    @Test
+    fun testReenablingSeveralDictionariesKeepsTheListedOrder() = runBlocking {
+        insertDictionaries("Dict A", "Dict B", "Dict C", "Dict D")
+        val viewModel = MainViewModel(app)
+        waitForLoaded(viewModel)
+
+        viewModel.toggleDictionaryActive("Dict A")
+        viewModel.toggleDictionaryActive("Dict B")
+        viewModel.toggleDictionaryActive("Dict C")
+        assertEquals(listOf("Dict D"), storedSearchOrder())
+
+        viewModel.toggleDictionaryActive("Dict C")
+        viewModel.toggleDictionaryActive("Dict A")
+        assertEquals(listOf("Dict A", "Dict C", "Dict D"), storedSearchOrder())
+        viewModel.toggleDictionaryActive("Dict B")
+
+        assertEquals(listOf("Dict A", "Dict B", "Dict C", "Dict D"), storedSearchOrder())
+    }
+
+    @Test
+    fun testLoadingPutsAnOutOfOrderSearchOrderIntoListedOrder() = runBlocking {
+        insertDictionaries("Dict A", "Dict B", "Dict C")
+        app.getSharedPreferences("yomitan_prefs", Context.MODE_PRIVATE).edit()
+            .putString("installed_dictionaries", "Dict C,Dict A,Dict B")
+            .putString("active_dictionaries", "Dict B,Dict A,Dict C")
+            .commit()
+
+        val viewModel = MainViewModel(app)
+        waitForLoaded(viewModel)
+
+        assertEquals(listOf("Dict C", "Dict A", "Dict B"), listedTitles(viewModel))
+        assertEquals(listOf("Dict C", "Dict A", "Dict B"), storedSearchOrder())
+    }
+
+    @Test
+    fun testLoadingKeepsDisabledDictionariesOutOfTheSearchOrder() = runBlocking {
+        insertDictionaries("Dict A", "Dict B", "Dict C")
+        app.getSharedPreferences("yomitan_prefs", Context.MODE_PRIVATE).edit()
+            .putString("installed_dictionaries", "Dict A,Dict B,Dict C")
+            .putString("active_dictionaries", "Dict C,Dict A")
+            .commit()
+
+        val viewModel = MainViewModel(app)
+        waitForLoaded(viewModel)
+
+        assertEquals(listOf("Dict A", "Dict C"), storedSearchOrder())
+        assertEquals(setOf("Dict A", "Dict C"), viewModel.uiState.value.activeDictionaries)
+    }
+
+    @Test
+    fun testEnablingAfterMovingWithDisabledDictionariesGivesTheListedOrder() = runBlocking {
+        insertDictionaries("Dict A", "Dict B", "Dict C")
+        val viewModel = MainViewModel(app)
+        waitForLoaded(viewModel)
+
+        viewModel.toggleDictionaryActive("Dict B")
+        // Move Dict C to the top while Dict B is disabled: C, A, B.
+        viewModel.moveDictionary(2, 0)
+        assertEquals(listOf("Dict C", "Dict A", "Dict B"), listedTitles(viewModel))
+        assertEquals(listOf("Dict C", "Dict A"), storedSearchOrder())
+
+        viewModel.toggleDictionaryActive("Dict A")
+        assertEquals(listOf("Dict C"), storedSearchOrder())
+        viewModel.toggleDictionaryActive("Dict B")
+        viewModel.toggleDictionaryActive("Dict A")
+
+        assertEquals(listOf("Dict C", "Dict A", "Dict B"), storedSearchOrder())
+    }
+
     private suspend fun waitForLoaded(viewModel: MainViewModel) {
         var uiState = viewModel.uiState.value
         var attempts = 0
