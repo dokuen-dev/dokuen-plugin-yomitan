@@ -6,6 +6,9 @@
 
 - Support for pitch accent and IPA dictionaries. IPA metadata entries show their pronunciations and
   pitch accent metadata entries draw pitch accent diagrams.
+- The `{pitch-accents}`, `{pitch-accent-graphs}`, `{pitch-accent-graphs-jj}`,
+  `{pitch-accent-positions}`, `{pitch-accent-categories}`, and `{phonetic-transcriptions}` Anki
+  markers now work.
 - A new "Wiktionary Dictionaries" section for installing non-English dictionaries. A direct port of
   the wiktionary-to-yomitan (wty) download page
   (https://yomidevs.github.io/wiktionary-to-yomitan/download/).

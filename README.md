@@ -50,7 +50,8 @@ overlay, while this plugin supplies the dictionary lookups, deinflection, and de
   is rank-based or occurrence-based.
 * **Pitch Accent and IPA Dictionaries:** Import pitch accent dictionaries (e.g. アクセント辞典) and
   IPA dictionaries (e.g. wty-ja-en-ipa) to show each entry's pronunciations between its
-  frequencies and its definitions. See [`docs/pronunciations.md`](docs/pronunciations.md).
+  frequencies and its definitions. The `{pitch-accents}` and related Anki markers use them too. See
+  [`docs/pronunciations.md`](docs/pronunciations.md).
 * **Custom Anki Export:** Export term and kanji lookups directly to AnkiDroid using configurable
   card formats. Pick any deck and note type, map fields with the same `{expression}`, `{reading}`,
   `{glossary}`, `{tags}`, `{frequencies}`, `{sentence}`/`{cloze-*}`, and other markers used by the

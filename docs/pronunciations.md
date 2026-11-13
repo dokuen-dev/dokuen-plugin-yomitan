@@ -10,7 +10,7 @@ definitions.
 
 | File | Responsibility |
 |---|---|
-| `parser/JapanesePitch.kt` | Ports `getKanaMorae`, `getKanaMoraCount`, `isMoraPitchHigh`, `getDownstepPositions`, `getPitchCategory`, and `getKanaDiacriticInfo` (as `kanaDiacriticBase`, which returns only the base kana) from the original's `ext/js/language/ja/japanese.js`, and `isNonNounVerbOrAdjective` from its `ext/js/dictionary/dictionary-data-util.js`. Lookups use neither `pitchCategory` nor `isNonNounVerbOrAdjective`. |
+| `parser/JapanesePitch.kt` | Ports `getKanaMorae`, `getKanaMoraCount`, `isMoraPitchHigh`, `getDownstepPositions`, `getPitchCategory`, and `getKanaDiacriticInfo` (as `kanaDiacriticBase`, which returns only the base kana) from the original's `ext/js/language/ja/japanese.js`, and `isNonNounVerbOrAdjective` from its `ext/js/dictionary/dictionary-data-util.js`. Lookups use neither `pitchCategory` nor `isNonNounVerbOrAdjective`. Only the `{pitch-accent-categories}` Anki marker does. |
 | `parser/Pronunciations.kt` | Reads `pitch` and `ipa` rows for a headword, as the `pitch` and `ipa` cases of `_addTermMeta` in `translator.js` do, and groups them by dictionary, as `getGroupedPronunciations` in `dictionary-data-util.js` does. |
 | `parser/TermTags.kt` | Builds a pronunciation's tags from its dictionary's tag bank and merges and sorts them as the translator's `_expandTagGroupsAndGroup` does. |
 | `renderer/PronunciationRenderer.kt` | Writes the section, following the pronunciation templates in `templates-display.html`, the list styles in `display.css`, `_createGroupedPronunciation` and `_createPronunciationPitchAccent` in `display-generator.js`, and `createPronunciationText` and `createPronunciationDownstepPosition` in `pronunciation-generator.js`. |
@@ -107,14 +107,22 @@ Every place in the service that rebuilds an entry's `StyledText` passes the span
 mora lengths are relative to the span, moving a span only changes its two indices
 (`PitchAccentSpan.shiftedBy`).
 
+## Anki markers
+
+The `{pitch-accents}`, `{pitch-accent-graphs}`, `{pitch-accent-graphs-jj}`,
+`{pitch-accent-positions}`, `{pitch-accent-categories}`, and `{phonetic-transcriptions}` Anki
+markers print the same rows, read by `Pronunciations` as described above, the way the original's
+default Anki templates print them. "Pronunciation markers" in
+[`anki-export/architecture.md`](anki-export/architecture.md#pronunciation-markers) describes them.
+
 ## Differences from the original
 
 - **Dokuen draws the pitch accent.** The original draws a line over the high morae, with a
   downward tick where the pitch falls. Here Dokuen draws the diagram from the span, in its own
   style. A host older than SDK 0.10.0 shows only the kana and the `[n]`.
-- **There is no pitch graph.** The original can show a graph of each pitch accent
+- **There is no pitch graph in lookups.** The original can show a graph of each pitch accent
   (`showPitchAccentGraph`). This port has no such setting, and the original's default of off
-  applies.
+  applies. The `{pitch-accent-graphs}` and `{pitch-accent-graphs-jj}` Anki markers do give graphs.
 - **There are no disambiguations.** When an entry has several terms, the original lists, before a
   pronunciation that belongs to only some of them, the terms it belongs to
   (`exclusiveTerms` at `dictionary-data-util.js:224`, shown by `_createPronunciationDisambiguations`
@@ -155,7 +163,8 @@ mora lengths are relative to the span, moving a span only changes its two indice
 
 `JapanesePitchTest` checks the ported functions, `PronunciationsTest` the reading and grouping of
 rows, and `PronunciationRendererTest` the layout, text, and spans. `PronunciationLookupTest` looks
-up entries through the service and checks that the spans stay on the kana when an entry's blocks
-are merged and when its "Deinflected" chains are added. `AnkiExecutionTest` checks the same when
-Anki links are added and relabeled. `ExampleDictionariesE2ETest` imports real pitch accent and IPA
-dictionaries when they are available, as described in its header.
+up entries through the service and checks that the spans stay on the kana when an entry's blocks are
+merged and when its "Deinflected" chains are added. `AnkiExecutionTest` checks the same when Anki
+links are added and relabeled, and that the Anki markers take a pronunciation's tags from its own
+dictionary. `ExampleDictionariesE2ETest` imports real pitch accent and IPA dictionaries when they
+are available, as described in its header.

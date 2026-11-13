@@ -681,8 +681,8 @@ file, R6), except where a check below says otherwise, or R10 makes it depend on 
 | C2.18 | `search-query` | T1 | `食べる` on both. |
 | C2.19 | `sentence`, `cloze-prefix`, `cloze-body`, `cloze-suffix`, `cloze-body-kana` | T1 to T7 | Identical on both; the exact values are C4.4. |
 | C2.20 | `sentence-furigana`, `sentence-furigana-plain` | all | On a host at SDK 0.8.0 or later (C4.5 otherwise): on both, each is identical apart from the `<span class="term">` boundaries in `sentence-furigana`, which follow each platform's own word segmentation (see "Deliberate differences" in `architecture.md`). A reading that differs is a finding to check against that section: Dokuen's furigana can legitimately differ from desktop's dictionaries. |
-| C2.21 | `popup-selection-text`, `url`, `document-title`, `phonetic-transcriptions`, `pitch-accents`, `pitch-accent-graphs`, `pitch-accent-graphs-jj`, `pitch-accent-positions`, `pitch-accent-categories` | all | Empty on the plugin: the markers have no backing subsystem yet, a documented scope boundary. Desktop may fill some of them, depending on its own state, so desktop's values are recorded, not compared. (`audio` is C11.) |
-| C2.22 | every other field | all | Identical on both. |
+| C2.21 | `popup-selection-text`, `url`, `document-title` | all | Empty on the plugin: the markers have no backing subsystem yet, a documented scope boundary. Desktop may fill some of them, depending on its own state, so desktop's values are recorded, not compared. (`audio` is C11.) |
+| C2.22 | every other field | all | Identical on both. This includes the six pronunciation markers (`phonetic-transcriptions`, `pitch-accents`, `pitch-accent-graphs`, `pitch-accent-graphs-jj`, `pitch-accent-positions`, and `pitch-accent-categories`), which are compared like any other field. None of R3's dictionaries is a pronunciation dictionary, so they are empty on both. `AnkiPronunciationMarkersGoldenTest` checks their output with pronunciation data byte for byte against the original's own expected output for its test dictionary (see "Pronunciation markers" in `architecture.md`). |
 | C2.23 | `screenshot`, `clipboard-image`, `clipboard-text` | all | Recorded on both, not compared: each platform fills them from its own screen and clipboard when the note is added. Phases 11 to 13 check them by hand. |
 
 ### C3. Furigana
@@ -801,13 +801,12 @@ differences" in `architecture.md`).
 ## R9. Known exceptions, and what the plan does not cover
 
 Every field written by this feature should match desktop exactly, with these known, accepted
-exceptions: the markers that still resolve to empty (pitch accents, phonetic transcriptions, page
-context), the audio file name's AnkiDroid suffix and its `.oga` extension for Ogg (C11.1), the
-screenshot and clipboard fields (C2.23), the term boundaries of
-`sentence-furigana` (C2.20) and its plain sentence on a host older than SDK 0.8.0 (C4.5),
-`part-of-speech`, the conjugation names in `conjugation` (C2.9), glossary images (the plugin stores
-no dictionary media, C7.5), and the value spelling
-and whitespace of the CSS in the glossary's `<style>` elements (C7). Any other difference is a new finding.
+exceptions: the page-context markers that still resolve to empty (C2.21), the audio file name's
+AnkiDroid suffix and its `.oga` extension for Ogg (C11.1), the screenshot and clipboard fields
+(C2.23), the term boundaries of `sentence-furigana` (C2.20) and its plain sentence on a host older
+than SDK 0.8.0 (C4.5), `part-of-speech`, the conjugation names in `conjugation` (C2.9), glossary
+images (the plugin stores no dictionary media, C7.5), and the value spelling and whitespace of the
+CSS in the glossary's `<style>` elements (C7). Any other difference is a new finding.
 
 The pinned dictionaries don't exercise these converter cases, so this plan does not check them:
 

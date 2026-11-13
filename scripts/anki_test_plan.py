@@ -341,10 +341,7 @@ KANJI_SENTENCES = {
 
 SENTENCE_FIELDS = ['sentence', 'cloze-prefix', 'cloze-body', 'cloze-suffix', 'cloze-body-kana']
 SENTENCE_FURIGANA_FIELDS = ['sentence-furigana', 'sentence-furigana-plain']
-STUB_FIELDS = [
-    'popup-selection-text', 'url', 'document-title', 'phonetic-transcriptions', 'pitch-accents',
-    'pitch-accent-graphs', 'pitch-accent-graphs-jj', 'pitch-accent-positions', 'pitch-accent-categories',
-]
+STUB_FIELDS = ['popup-selection-text', 'url', 'document-title']
 # Filled on each platform from its own screen and clipboard when the note is added, so recorded,
 # not compared (C2.23).
 HOST_MEDIA_FIELDS = ['screenshot', 'clipboard-image', 'clipboard-text']

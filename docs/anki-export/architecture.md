@@ -29,6 +29,7 @@ All Anki-specific code lives under the `anki` subpackage (sibling to `db`, `pars
 | `AnkiNoteDataBuilder.kt` | Maps Room DB entities (`TermEntity`, `KanjiEntity`, `TagMetaEntity`, `TermMetaEntity`, kanji metadata) into an `AnkiNoteData`, and builds the cloze data. |
 | `AnkiGlossaryHtmlConverter.kt` | Converts a raw glossary entry (as stored in `TermEntity.glossary`) into the HTML (`formatGlossary`) or plain text (`formatGlossaryPlain`) the original's Anki helpers produce. |
 | `AnkiDictionaryStyles.kt` | Scopes a dictionary's `styles.css` for the `<style>` elements the glossary markers embed, like the original's `addScopeToCssLegacy`. |
+| `AnkiPronunciationHtml.kt` | The pitch accent text, graphs, and downstep positions that the pronunciation markers print (see "Pronunciation markers"). |
 | `AnkiSentenceExtractor.kt` | Port of the original's sentence extraction: narrows the host's context text (a whole OCR block) to the sentence around the matched word. |
 | `AnkiFieldMerger.kt` | Combines an existing note field with a new value per the field's overwrite mode. |
 | `AnkiAudioSource.kt` | The audio source types `{audio}` can use and one configured source. |
@@ -171,7 +172,9 @@ readings, see below), `cloze-prefix`, `cloze-body`, `cloze-body-kana`, `cloze-su
 `frequency-harmonic-rank`, `frequency-harmonic-occurrence`,
 `frequency-average-rank`, `frequency-average-occurrence`, `glossary` (+ `-brief`,
 `-no-dictionary`, `-plain`, `-plain-no-dictionary`, `-first`, `-first-brief`,
-`-first-no-dictionary`), `screenshot`, `clipboard-image`, `clipboard-text`, and `audio`.
+`-first-no-dictionary`), `pitch-accents`, `pitch-accent-graphs`, `pitch-accent-graphs-jj`,
+`pitch-accent-positions`, `pitch-accent-categories`, `phonetic-transcriptions` (see "Pronunciation
+markers"), `screenshot`, `clipboard-image`, `clipboard-text`, and `audio`.
 
 `{sentence}` and the cloze markers use the sentence around the match (see `AnkiSentenceExtractor`),
 not the whole context text. The host sends the whole OCR block that contains the selection as
@@ -310,10 +313,8 @@ declares the other `frequencyMode`: the rank markers skip `occurrence-based` dic
 occurrence markers `rank-based` ones, and both keep a dictionary that declares no mode.
 
 **Markers that resolve to an empty string** (`AnkiTemplateEngine.stubMarkers`) because the
-backing subsystem doesn't exist in the plugin yet: `pitch-accents`,
-`pitch-accent-graphs`, `pitch-accent-graphs-jj`, `pitch-accent-positions`,
-`pitch-accent-categories`,
-`phonetic-transcriptions`, `popup-selection-text`, `url`, and `document-title`.
+backing subsystem (the browser page's context) doesn't exist in the plugin yet:
+`popup-selection-text`, `url`, and `document-title`.
 
 **Out of scope entirely:** per-installed-dictionary dynamic markers (`single-glossary-<dict>` and
 variants, `single-frequency-<dict>`), and the original's raw-Handlebars "Configure Anki card
@@ -368,6 +369,69 @@ kept: `@media`, `@font-face`, and other at-rules are dropped, and rules nested i
 (CSS nesting, which Jitendex uses) stay inside their parent. `{glossary-plain}` and kanji glossaries
 have no `<style>`. The CSS comes from `DictionaryEntity.styles` and is scoped when a link is first
 tapped, by `AnkiDictionaryStyles`.
+
+### Pronunciation markers
+
+The six pronunciation markers print what the original's default templates print for a term's
+pitch accents and IPA transcriptions. `docs/pronunciations.md` describes the data and how lookups
+show it. `AnkiNoteDataBuilder` puts the headword's `pitch` and `ipa` rows into
+`AnkiNoteData.pronunciations` with `Pronunciations.forHeadword`, which takes them in the order of
+the active dictionaries, as lookups do. A pronunciation's tags come from the tag bank of its own
+dictionary, so the service loads the tag banks of the dictionaries with pronunciation rows along
+with those of the entry's definitions. A kanji note has no pronunciations, so every pronunciation
+marker is empty for it.
+
+- `{pitch-accents}`, `{pitch-accent-graphs}`, `{pitch-accent-graphs-jj}`, and
+  `{pitch-accent-positions}` follow the original's `pitch-accent-list` partial in its `text`,
+  `graph`, `graph-jj`, and `position` formats. They take every pitch accent of the pronunciations
+  grouped by dictionary (`Pronunciations.group`, the port of `getGroupedPronunciations`), so a
+  pitch accent identical to an earlier one from the same dictionary appears once. With no pitch
+  accents, the marker is empty. With one, it is that pitch accent's HTML alone. With more, it is an
+  `<ol>` with an `<li>` for each. As in the original's `pronunciation` helper, every item is empty
+  when the entry's reading is empty. The partial's disambiguation prefix
+  (`pitch-accent-item-disambiguation`) never appears, since each entry has one term and one
+  reading.
+- `{pitch-accent-categories}` follows the original's `pitchCategories` helper. It lists the
+  category that `getPitchCategory` gives each pitch accent of every row (ungrouped, in order, and
+  without duplicates), joined with `,`, as in `heiban,kifuku`. A pitch accent without a category
+  is left out. The headword counts as a verb or adjective, which changes the categories, when
+  `isNonNounVerbOrAdjective` holds for its word classes.
+- `{phonetic-transcriptions}` follows the original's `phonetic-transcriptions` partial. It is a
+  `<ul>` with one `<li class="pronunciation" data-pronunciation-type="phonetic-transcription">` for
+  each transcription of every row, ungrouped. A transcription with tags starts with them, as
+  `<i>(<span class="tag" data-details="NAME">NAME</span>, ...)</i> `, and the tag names and the
+  transcription are HTML-escaped. The partial writes this markup itself, so it keeps its `class`
+  and `data-*` attributes, unlike the pitch accent HTML. The marker is empty only when the entry
+  has no pronunciation rows at all (see "Quirks kept for parity").
+
+`AnkiPronunciationHtml` ports `createPronunciationText`, `createPronunciationGraph`,
+`createPronunciationGraphJJ`, and `createPronunciationDownstepPosition` from the original's
+`pronunciation-generator.js`, and writes their HTML as the original's Anki renderer leaves it
+(`_getPronunciationHtml` in `anki-template-renderer.js`). That renderer removes every `class` and
+`data-*` attribute, and it sets each element's `style` to the declarations of the rules in
+`ext/data/pronunciation-style.json` that match the element, followed by the element's own inline
+style. The port writes each element's `style` as that fixed text, with the declarations in the same
+order, since the golden test compares bytes. Text is escaped as `innerHTML` serializes it, with a
+no-break space (U+00A0) as `&nbsp;` and a newline as `<br>`. Numbers in the Jidoujisho graph's
+`width` are formatted as JavaScript formats them, so a whole number has no `.0`.
+
+`AnkiPronunciationMarkersGoldenTest` compares all six markers with the original's own expected Anki
+output (`test/data/anki-note-builder-test-results.json`) for its test dictionary
+(`test/data/dictionaries/valid-dictionary1`). `scripts/extract_anki_pronunciation_cases.py` extracts
+the test's data from a Yomitan checkout into
+`app/src/test/resources/testcases/anki_pronunciations/`: the dictionary's `pitch` and `ipa` rows,
+unchanged, and one case for each distinct expression and reading among the results of the tests it
+names (the original's pronunciation tests and one search test), holding the headword's word classes
+and the six markers' values. It also records the checkout's commit. To compare against a newer
+version of the original, run it again on that checkout:
+
+```
+python -I scripts/extract_anki_pronunciation_cases.py <path to a Yomitan checkout>
+```
+
+`AnkiPronunciationHtmlTest` covers the cases the original's test data does not reach, such as the
+deliberate differences of the Jidoujisho graph (see "Deliberate differences"), and
+`AnkiNoteDataBuilderTest` covers the lists, the dictionary order, and the escaping.
 
 ## Duplicate detection
 
@@ -538,8 +602,8 @@ API surface or a deliberate scope boundary:
   only useful before the first tap, so it would need the per-card-format, per-lookup AnkiDroid
   round-trip that the duplicate check avoids. It is deferred for the same reason (documented in
   `AnkiSettings.kt`).
-- **The pitch accent markers and the page-context markers stay empty** until the plugin has the
-  matching subsystem.
+- **The page-context markers stay empty** (`{popup-selection-text}`, `{url}`, and
+  `{document-title}`) until the plugin has the matching subsystem.
 - **Only English strings exist.** User-facing strings are in `strings.xml`, but the project has no
   `values-*` locale directory yet, so nothing is translated.
 
@@ -675,6 +739,17 @@ API surface or a deliberate scope boundary:
   Wiktionary, the original inserts the raw term and uploader into the search's `intitle:/.../`
   regex and into the regex that checks each file name, so characters such as `+` or `(` alter or
   break the patterns. The plugin escapes both (`AnkiAudioDownloaderTest`).
+- **`{pitch-accent-graphs-jj}` draws a downstep past the end of the word.** For a downstep more
+  than one past the reading's mora count, the original's `_pitchValueToPattJJ`
+  (`pronunciation-generator.js`) calls `'L'.repeat` with a negative count, which throws, so desktop
+  writes `{pitch-accent-graphs-jj-render-error}` into the field, as for any template error. The
+  plugin treats the count as 0, so the graph rises after the first mora and stays high, with a
+  hollow circle for each level past the word. The pattern's run of high levels is also cut when the
+  downstep is past both 100 (`AnkiPronunciationHtml.JJ_MAX_DOWNSTEP_LEVELS`) and one more than the
+  reading's mora count. This guards against a malformed row with a huge downstep, whose pattern
+  would otherwise hold billions of levels. Every downstep up to the mora count plus one, which is the largest the
+  original draws without throwing, keeps the original's full output at any reading length, and the
+  output stays bounded by the reading's length. `AnkiPronunciationHtmlTest` covers this.
 
 **Quirks kept for parity.** These may look like defects, but they mirror the original's settings page
 and note builder, so users moving between the two get the same behavior. Change them only if
@@ -706,6 +781,12 @@ diverging from the original is the goal.
   The original's `getCloze` (`anki-note-data-creator.js`) cuts the sentence it carried over at the
   term's offset, with a body as long as the kanji, so for 水入り followed through 入 the body is 水
   and the suffix starts at 入. This version does the same.
+- **`{phonetic-transcriptions}` is `<ul></ul>` for an entry with only pitch accents.** The
+  original's `phonetic-transcriptions` partial checks that the entry has pronunciation rows, not
+  transcriptions, and then lists the transcriptions of every row (`getTermPhoneticTranscriptions`
+  in `anki-note-data-creator.js` gives one item per row, whatever it holds). An entry whose rows
+  hold only pitch accents therefore gives an empty list. The original's own expected output has
+  it, and this version does the same.
 
 ## Adding or changing a marker
 
@@ -726,7 +807,8 @@ Unit tests live under `app/src/test/java/.../anki/` (`AnkiSettingsStoreTest`,
 `AnkiSentenceExtractorTest`, `AnkiSentenceFuriganaTest`, `AnkiFieldMergerTest`, `AnkiFieldDefaultsTest`,
 `AnkiStandardMarkersTest`, `AnkiDroidClientTest`, `AnkiFieldChecksumTest`, `TagsTextUtilTest`,
 `AnkiMediaNeedsTest`, `AnkiMediaFileNamesTest`, `AnkiAudioDownloaderTest`, `AnkiLanguagesTest`,
-`AnkiUrlsTest`, `AnkiHttpUrlConnectionTest`, `AnkiAudioSourceListTest`) plus, at the top level,
+`AnkiUrlsTest`, `AnkiHttpUrlConnectionTest`, `AnkiAudioSourceListTest`, `AnkiPronunciationHtmlTest`,
+`AnkiPronunciationMarkersGoldenTest`) plus, at the top level,
 `AnkiE2ETest.kt` (the `onLookup` → action-link → `onExecuteCustomAction` round trip) and
 `AnkiExecutionTest.kt` (tapping a link against a mocked `AnkiDroidClient`: every duplicate
 behavior, a deleted deck or note type, the link labels and colors a tap leaves, the link cache,
