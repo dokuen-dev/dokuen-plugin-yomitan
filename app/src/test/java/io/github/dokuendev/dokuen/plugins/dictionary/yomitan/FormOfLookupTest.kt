@@ -304,6 +304,81 @@ class FormOfLookupTest {
         )
     }
 
+    /**
+     * A second dictionary, listed first, whose 書く is a godan verb, as Jitendex's is. This
+     * dictionary's own rows are tagged only `v`, as wty-ja-en's are, which gives a conjugation path
+     * no verb class to match.
+     */
+    private suspend fun insertKakuInTwoDictionaries(otherRules: String = "v5") {
+        val other = "Godan Dict"
+        withContext(Dispatchers.IO) { db.dictionaryDao().insertDictionary(dictionary(other)) }
+        setDictionaries(installed = listOf(other, dictTitle), active = listOf(other, dictTitle))
+        insert(
+            listOf(
+                row("書く", "かく", otherRules, "[\"to write\"]", dictionary = other),
+                row("書く", "かく", "v", "[\"write (Wiktionary)\"]"),
+                row("書かせた", "書かせた", "v", "[[\"書く\", [\"past causative\"]]]"),
+                row("書かせる", "書かせる", "v", "[[\"書く\", [\"causative\"]]]")
+            )
+        )
+    }
+
+    @Test
+    fun rowsOfOneHeadwordReachedThroughDifferentChainsAreSeparateEntries() = runBlocking {
+        insertKakuInTwoDictionaries()
+        val service = newService()
+        val a = service.algorithmIcon()
+        val d = service.dictionaryIcon()
+        val causative = JapaneseDeinflector.userFacingRule("causative").name
+
+        val result = lookup(service, "書かせた")
+
+        // The conjugation path (causative, then -た) reaches only the godan row. The form-of row
+        // 書かせた reaches both rows. The path through -た to the form-of row 書かせる needs a verb
+        // class, which that row's `v` does not give, so it adds no chain. The original groups
+        // entries by headword and chains together (translator.js, _groupDictionaryEntriesByHeadword),
+        // so the two rows are two entries, in dictionary order.
+        assertEquals(listOf("書く", "書く"), result.entries.map { it.headword })
+        val (godan, wiktionary) = result.entries.map { it.body.text }
+        assertTrue(godan, godan.startsWith("${service.badge()} $a $causative « -た\n$d past causative\n"))
+        assertTrue(godan, godan.contains("to write") && !godan.contains("Wiktionary"))
+        assertTrue(wiktionary, wiktionary.startsWith("${service.badge()} $d past causative\n"))
+        assertTrue(wiktionary, wiktionary.contains("write (Wiktionary)") && !wiktionary.contains("to write"))
+    }
+
+    @Test
+    fun rowsOfOneHeadwordReachedThroughTheSameChainsAreOneEntry() = runBlocking {
+        // Here no row has a verb class, so the form-of row 書かせた alone reaches both.
+        insertKakuInTwoDictionaries(otherRules = "v")
+        val service = newService()
+
+        val result = lookup(service, "書かせた")
+
+        assertEquals(listOf("書く"), result.entries.map { it.headword })
+        val body = result.entries.single().body.text
+        assertTrue(body, body.contains("to write") && body.contains("write (Wiktionary)"))
+    }
+
+    @Test
+    fun chainsInAnotherOrderMakeAnotherEntry() = runBlocking {
+        // The form-of row 書かせる, tagged v1, now matches the path through -た, so both rows get its
+        // chain, -た then causative, with the source "both". On the godan row it merges into the
+        // conjugation path's chain, which keeps its own order (causative, then -た). The original's
+        // key compares chains in order, so the rows are still two entries.
+        insertKakuInTwoDictionaries()
+        insert(listOf(row("書かせる", "書かせる", "v1", "[[\"書く\", [\"causative\"]]]")))
+        val service = newService()
+        val b = service.bothIcon()
+        val causative = JapaneseDeinflector.userFacingRule("causative").name
+
+        val result = lookup(service, "書かせた")
+
+        assertEquals(listOf("書く", "書く"), result.entries.map { it.headword })
+        val (godan, wiktionary) = result.entries.map { it.body.text }
+        assertTrue(godan, godan.startsWith("${service.badge()} $b $causative « -た\n"))
+        assertTrue(wiktionary, wiktionary.contains("$b -た « $causative\n"))
+    }
+
     @Test
     fun missingLemmaGivesNotFound() = runBlocking {
         insert(listOf(row("いたく", "いたく", "adj-i", "[[\"痛い\", [\"adverbial\"]]]")))

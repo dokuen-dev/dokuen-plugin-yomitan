@@ -92,6 +92,14 @@ and keeps its own order. So 食べさせた, which reaches 食べる through cau
 the form-of row 食べさせる (`[["食べる", ["causative"]]]`) with -た then causative, shows the single
 chain `-せる・させる « -た` with the "both" icon.
 
+Rows of one headword (expression and reading) are one entry only when they were reached in the same
+ways, as in the original's `_groupDictionaryEntriesByHeadword`, whose grouping key holds the
+headword and the row's chains. The chains are compared in order, each by its source and its rules'
+ids. So 書かせた shows two 書く【かく】 entries when one dictionary tags its 書く as a godan verb and
+another, like wty-ja-en, tags it only `v`. The conjugation path (causative, then -た) reaches only
+the godan row, and the form-of row 書かせた reaches both, so the first entry has two chains and the
+second has only `past causative`. Entries of one headword are sorted as any other entries are.
+
 A form-of item's rules are shown the way the original's `getUserFacingInflectionRules` shows them.
 A rule that is a conjugation's key (`causative`) is shown by that conjugation's compact name, with
 its description as hover text, as in a conjugation path. Any other rule (`adverbial`) is shown as
@@ -119,7 +127,9 @@ here: every Kansai-ben conjugation is `関西弁`.
 
 - **One conjugation chain per entry.** When several conjugation paths reach the same entry, the
   original lists every chain; this port shows only the first, which is the shortest (the
-  deinflector is breadth-first). Every form-of chain is shown, as in the original.
+  deinflector is breadth-first). Every form-of chain is shown, as in the original. Since rows are
+  grouped by their chains, two rows of one headword that the original keeps apart because only one
+  of them has a second conjugation chain are one entry here.
 - **A lemma's form-of chains are listed in a different order.** When one scan length has several
   conjugation paths, this port lists the form-of chains on a lemma in candidate, then row, then
   path order. The original lists them in path, then row, then item order

@@ -585,13 +585,17 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
     }
 
     /**
-     * Groups [matches] by headword (expression and reading), keeping their order within each group,
-     * and gives each group its frequency sort key with [populateSortFrequencyOrder].
+     * Groups [matches] by headword (expression and reading) and chains, keeping their order within
+     * each group, and gives each group its frequency sort key with [populateSortFrequencyOrder]. As
+     * in the original's _groupDictionaryEntriesByHeadword (translator.js), rows of one headword that
+     * were reached in different ways are separate entries: their chains are compared in order, each
+     * by its source and its rules' ids.
      */
     private suspend fun groupByHeadword(matches: Collection<TermLookupMatch>): Collection<TermGroup> {
-        val groups = LinkedHashMap<String, TermGroup>()
+        val groups = LinkedHashMap<List<Any>, TermGroup>()
         for (match in matches) {
-            val key = "${match.term.expression}\n${match.term.reading}"
+            val key = listOf(match.term.expression, match.term.reading) +
+                match.chains.map { it.source to it.ruleIds }
             groups.getOrPut(key) { TermGroup(match.term.expression, match.term.reading) }.items.add(match)
         }
         populateSortFrequencyOrder(groups.values)

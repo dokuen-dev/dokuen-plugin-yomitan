@@ -38,6 +38,9 @@
 - A tag whose name contains a colon, such as `P1:x`, now takes its color, order, and description
   from the dictionary's tag for the part before the colon, as in desktop Yomitan. This applies to
   lookups and Anki notes, and to kanji tags and stats.
+- When a lookup reaches the same word in two dictionaries in different ways, such as through a
+  conjugation in one and through a form-of entry in the other, it now shows the two as separate
+  entries, as in desktop Yomitan, instead of merging them into one.
 
 ## [1.5.0]
 

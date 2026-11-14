@@ -2,11 +2,12 @@
 
 ## Result limit
 
-A lookup shows at most 32 entries. The limit is counted after the matches are grouped by headword
-and sorted, so an entry that combines rows from several dictionaries counts once, and the entries
-cut are the last ones in the sort order. It applies to term lookups (scanned text and links) and to
-kanji lookups alike, as the original's `maxResults` option does (`backend.js`, where the results are
-cut after sorting).
+A lookup shows at most 32 entries. The limit is counted after the matches are grouped into entries
+(by headword, and by the ways they were reached, as "Dictionary deinflections" in `deinflection.md`
+describes) and sorted, so an entry that combines rows from several dictionaries counts once, and the
+entries cut are the last ones in the sort order. It applies to term lookups (scanned text and links)
+and to kanji lookups alike, as the original's `maxResults` option does (`backend.js`, where the
+results are cut after sorting).
 
 The popup query that Anki exports use is worked out before the cut, from the longest match among
 all results. Because the sort puts the longest matches first, the cut never removes it.
