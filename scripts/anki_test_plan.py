@@ -28,7 +28,9 @@ and committed as scripts/anki_test_plan_reference.json.
   reference-setup  For the reference capture: creates the decks and note types in desktop Anki
                    and writes the desktop Yomitan settings file to import, then serves the test page.
   reference-save   For the reference capture: writes desktop's AuditTest notes to the golden file,
-                   after checking that every note the plan adds is there exactly once.
+                   after checking that every note the plan adds is there exactly once. With
+                   --append, adds desktop's pronunciation and form-of notes (P1, P2, F1, and F2),
+                   captured on their own into an empty AuditTest, to the golden file instead.
 
 Desktop Anki is reached through AnkiConnect, by the two reference commands only. Android is
 reached through AnkiTestPlanHelper (app/src/androidTest/.../anki/AnkiTestPlanHelper.kt),
@@ -49,6 +51,7 @@ import hashlib
 import html
 import html.parser
 import http.server
+import io
 import json
 import math
 import os
@@ -63,6 +66,7 @@ import time
 import urllib.parse
 import urllib.request
 import webbrowser
+import zipfile
 import zlib
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -118,6 +122,21 @@ DICTIONARIES = [
     ('JPDBv2㋕', 'JPDB v2.2 Frequency Kana 2024-10-13'),
     ('BCCWJ', '1'),
 ]
+# R3's dictionaries that are enabled only for the pronunciation and form-of steps: (title, revision),
+# in search order after the five above.
+PHASE_DICTIONARIES = [
+    ('wty-ja-en', '2026.10.22'),
+    ('Wadoku Pitch Accent', '20260705.01'),
+    ('AuditPronunciation', '1'),
+    ('wty-ja-en-ipa', '2026.10.22'),
+]
+# Every dictionary R3 installs, in search order.
+R3_DICTIONARIES = DICTIONARIES + PHASE_DICTIONARIES
+# The small pitch accent and IPA dictionary written for the pronunciation steps, and its zip.
+AUDIT_PRONUNCIATION = 'AuditPronunciation'
+AUDIT_PRONUNCIATION_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                       'anki_test_plan_dictionaries', AUDIT_PRONUNCIATION)
+AUDIT_PRONUNCIATION_ZIP = AUDIT_PRONUNCIATION + '.zip'
 # The host SDK versions that bring images and clipboard text (CustomActionContext's action
 # requests) and readings (requestReadings). See the plan's R10.
 IMAGES_SDK = (0, 7, 0)
@@ -141,7 +160,7 @@ def host_description(version):
 # sentence terminator, so that both platforms cut the sentence at the line; then the paragraph T8
 # and K2 are scanned from; then the words only Phases 7, 9, 10, 11, 12, and 13 scan.
 PAGE_WORDS = ['食べる', '動き出す', 'お見舞い', '食べさせられた', '牛', '京都', '学習辞典', '時雨', '鳥居',
-              '千鳥', '順路', '記号', '學校']
+              '千鳥', '順路', '記号', '學校', '沢山', 'ありがとう', '行か', '書かせた']
 TEST_PARAGRAPH = '雨が降っていた。電車が動き出す前に座った。窓の外は暗かった。'
 LATER_WORDS = ['椅子', '鉛筆', '手紙', '猫', '犬', 'かける']
 # Lets scripts/anki_test_plan_android.py find a word on the device's screen. Only the page in
@@ -297,14 +316,86 @@ AUDIO_NOTES = {
     'AU10': ('食べる', 9, 'たべる'),
     'AU11': ('食べる', 10, 'たべる'),
 }
+# The pronunciation and form-of notes, added with R3's phase-scoped dictionaries enabled: label ->
+# (first field, occurrence, Reading). P1 and P2 are the words scanned; F1 and F2 are the lemmas of
+# the scans 行か and 書かせた.
+PRONUNCIATION_NOTES = {
+    'P1': ('沢山', 1, 'たくさん'),
+    'P2': ('ありがとう', 1, 'ありがとう'),
+    'F1': ('行く', 1, 'いく'),
+    'F2': ('書く', 1, 'かく'),
+}
+# The plugin's conjugation chains for F2 (C12.2): desktop's two, causative then -た (a conjugation
+# path) and then past causative (wty-ja-en's form-of row 書かせた), with causative and -た under the
+# compact names the plugin's popup shows. wty-ja-en's row 書かせる adds no chain: the path to it
+# through -た needs a verb class, and the row's part of speech gives it none.
+F2_CONJUGATION = '<ul><li>-せる・させる « -た</li><li>past causative</li></ul>'
+
+
+def _pitch_positions(*positions):
+    """{pitch-accent-positions} for pitches with these downstep positions."""
+    items = ['<span style="display:inline;"><span>[</span><span>%d</span><span>]</span></span>' % position
+             for position in positions]
+    return items[0] if len(items) == 1 else '<ol>%s</ol>' % ''.join('<li>%s</li>' % item for item in items)
+
+
+def _transcriptions(*transcriptions):
+    """{phonetic-transcriptions} for these (IPA, tag or None) pairs."""
+    items = []
+    for ipa, tag in transcriptions:
+        label = '<i>(<span class="tag" data-details="%s">%s</span>)</i> ' % (tag, tag) if tag else ''
+        items.append('<li class="pronunciation" data-pronunciation-type="phonetic-transcription">%s%s</li>'
+                     % (label, ipa))
+    return '<ul>%s</ul>' % ''.join(items)
+
+
+# The marks that {pitch-accents} draws around a mora: a dotted circle for a devoiced one, and a small
+# solid circle for a nasal one.
+DEVOICED_MARK = ('devoiced', 'border:1.5px dotted #c83c28;')
+NASAL_MARK = ('nasal', 'border:1.5px solid #c83c28;')
+# The values that the dictionaries' data gives P1, P2, and F1, checked on both platforms (C12.3 to
+# C12.5): field -> its exact value, or (mark, count) for a field that draws mark exactly count times.
+# The template prints no pitch tags, so P2's show only in its transcriptions.
+PRONUNCIATION_VALUES = {
+    'P1': ('C12.3', {
+        # Wadoku's two pitches for たくさん, each with mora 2 devoiced. Its row for the reading
+        # さわやま (positions 0 and 2) is left out.
+        'pitch-accent-positions': _pitch_positions(3, 0),
+        'pitch-accents': (DEVOICED_MARK, 2),
+        'phonetic-transcriptions': _transcriptions(('[ta̠kɯ̟̊sã̠ɴ]', None)),
+    }),
+    'P2': ('C12.4', {
+        # Wadoku's position 2, then AuditPronunciation's two: position 2 with mora 3 nasal, and
+        # LHHHH, which is heiban.
+        'pitch-accent-positions': _pitch_positions(2, 2, 0),
+        'pitch-accents': (NASAL_MARK, 1),
+        # AuditPronunciation's transcription, then wty-ja-en-ipa's five, in R3's order.
+        'phonetic-transcriptions': _transcriptions(
+            ('[a̠ɾʲiŋa̠to̞ː]', 'AuditTag'),
+            ('[a̠ɾʲiɡa̠to̞ː]', None),
+            ('[a̠˨ɾi˦ɡ̃a̠˨to̞ː˨˨]', 'Tōkyō'),
+            ('[a̠˨ɾi˦ɡ̃a̠˦to̞ː˨˨]', 'Nagoya'),
+            ('[a̠˨ɾi˨ɡ̃a̠˨to̞ː˦˨]', 'Ōsaka'),
+            ('[a̠˨ɾi˨ɡ̃a̠˨to̞ː˦˦]', 'Kagoshima')),
+    }),
+    'F1': ('C12.5', {
+        # wty-ja-en's form-of row 行か: two chains of rules shown as the dictionary wrote them.
+        'conjugation': '<ul><li>imperfective</li><li>irrealis stem</li></ul>',
+        # Wadoku's pitch and wty-ja-en-ipa's two transcriptions for 行く【いく】.
+        'pitch-accent-positions': _pitch_positions(0),
+        'phonetic-transcriptions': _transcriptions(('[ikɯ̟]', None), ('[jɯ̟kɯ̟]', None)),
+    }),
+}
+
 # The notes whose audio comes from a remote source, which may change its file after the capture.
 REMOTE_AUDIO_NOTES = (['T%d' % number for number in range(1, 9)] + ['T6b'] + list(SECTION5_NOTES)
-                      + ['TG', 'TB', 'AU1', 'AU2', 'AU3', 'AU4', 'AU7', 'AU8'])
+                      + ['TG', 'TB', 'AU1', 'AU2', 'AU3', 'AU4', 'AU7', 'AU8'] + list(PRONUNCIATION_NOTES))
 
 REFERENCE_FILE = os.path.join(REPO, 'scripts', 'anki_test_plan_reference.json')
-# Every note the reference capture adds: the 28 term notes above (T1 to T8, T6b, TG, TB, the six of
-# SECTION5_NOTES, and the eleven of AUDIO_NOTES) and the 2 kanji notes.
-REFERENCE_NOTE_COUNT = 30
+# Every note the reference capture adds: the 32 term notes above (T1 to T8, T6b, TG, TB, the six of
+# SECTION5_NOTES, the eleven of AUDIO_NOTES, and the four of PRONUNCIATION_NOTES) and the 2 kanji
+# notes.
+REFERENCE_NOTE_COUNT = 34
 
 FURIGANA = {
     'T1': '<ruby>食<rt>た</rt></ruby>べる',
@@ -372,6 +463,10 @@ for _field in FREQUENCY_RANK_FIELDS + FREQUENCY_OCCURRENCE_FIELDS:
     TERM_FIELD_ROWS[_field] = ('C2.16', {'T1', 'T6', 'T7'})
 for _field in SENTENCE_FIELDS:
     TERM_FIELD_ROWS[_field] = ('C2.19', {'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'})
+for _field in STYLED_FIELDS:
+    TERM_FIELD_ROWS[_field] = ('C2.10', None)
+for _field in STYLED_FIRST_FIELDS:
+    TERM_FIELD_ROWS[_field] = ('C2.13', None)
 
 
 class Note:
@@ -773,61 +868,77 @@ def jmdict_ids(element):
 # Checks of the notes
 
 
+def compare_term_fields(report, label, d, p, readings, default_step, rows=None, plugin_exact=None):
+    """Compares every field of the AuditTerm notes d (desktop's) and p (the plugin's), labeled label,
+    and adds a row for each to the report's table of fields.
+
+    A field is reported under default_step, unless rows (shaped like TERM_FIELD_ROWS) has a row for
+    it that names label or every note. Some rules keep their own check IDs whatever the note: a field
+    missing from the plugin's note is C2.22, part-of-speech is recorded under C2.8, the stub fields
+    are C2.21, and sentence furigana is C2.20 or C4.5. Audio is left to check_audio.
+
+    plugin_exact maps a field to the value the plugin must hold exactly, desktop's being recorded;
+    a value of None records both. readings is as for check_term_notes."""
+    for field in d.fields:
+        d_value, p_value = d.get(field), p.get(field)
+        if field not in p.fields:
+            report.add('C2.22', 'FAIL', label, 'the plugin note has no field %s' % field)
+            continue
+        if field == 'audio':
+            continue  # compared by check_audio
+        row, labels = (rows or {}).get(field, (default_step, None))
+        step = row if labels is None or label in labels else default_step
+        if field == 'part-of-speech':
+            rule, status = 'record', 'RECORD'
+            report.add('C2.8', 'RECORD', label, 'part-of-speech', d_value, p_value)
+        elif field in (plugin_exact or {}):
+            if plugin_exact[field] is None:
+                rule, status = 'recorded on both', 'RECORD'
+            else:
+                rule = 'plugin exact; desktop recorded'
+                status = 'PASS' if p_value == plugin_exact[field] else 'FAIL'
+        elif field in HOST_MEDIA_FIELDS:
+            rule, status = 'recorded on both', 'RECORD'
+        elif field in STUB_FIELDS:
+            rule = 'plugin empty; desktop recorded'
+            status = 'PASS' if p_value == '' else 'FAIL'
+            if status == 'FAIL':
+                report.add('C2.21', 'FAIL', label, '%s should be empty on the plugin' % field, None, p_value)
+        elif field in SENTENCE_FURIGANA_FIELDS and readings:
+            rule = 'identical apart from <span class="term"> boundaries'
+            status = 'PASS' if without_term_spans(d_value) == without_term_spans(p_value) else 'FAIL'
+            if status == 'FAIL':
+                report.add('C2.20', 'FAIL', label, '%s differs apart from term boundaries' % field,
+                           d_value, p_value)
+        elif field in SENTENCE_FURIGANA_FIELDS:
+            rule = 'plugin equals its sentence (no readings below SDK 0.8.0)'
+            status = 'PASS' if p_value == p.get('sentence') else 'FAIL'
+            report.add('C4.5', status, label, 'plugin %s is the plain sentence' % field, None, p_value)
+        elif field in STYLED_FIELDS + STYLED_FIRST_FIELDS:
+            rule = 'identical apart from <style> text and images'
+            status = compare_styled(report, step, label, field, d_value, p_value)
+        else:
+            rule = 'identical'
+            status = 'PASS' if d_value == p_value else 'FAIL'
+            if status == 'FAIL':
+                report.add(step, 'FAIL', label, '%s differs' % field, d_value, p_value)
+        report.field(label, field, rule, status, d_value, p_value)
+    mismatched = [row for row in report.field_rows if row['note'] == label and row['status'] == 'FAIL']
+    if not mismatched:
+        report.add(default_step, 'PASS', label, 'every compared field matches, apart from the rows reported separately')
+
+
 def check_term_notes(report, desktop, plugin, readings):
     """readings: whether the host gives sentence furigana its readings (SDK 0.8.0 or later).
     Without them the plugin prints the plain sentence (C4.5) instead of matching desktop (C2.20)."""
     pairs = pair(report, desktop, plugin, 'AuditTerm', TERM_NOTES)
 
     for label, (d, p) in pairs.items():
-        for field in d.fields:
-            d_value, p_value = d.get(field), p.get(field)
-            if field not in p.fields:
-                report.add('C2.22', 'FAIL', label, 'the plugin note has no field %s' % field)
-                continue
-            if field == 'audio':
-                continue  # compared by check_audio
-            if label == 'T6b':
-                step = 'C5.3'
-            else:
-                row, labels = TERM_FIELD_ROWS.get(field, ('C2.22', None))
-                step = row if labels is None or label in labels else 'C2.22'
-            if field == 'part-of-speech':
-                rule, status = 'record', 'RECORD'
-                report.add('C2.8', 'RECORD', label, 'part-of-speech', d_value, p_value)
-            elif field == 'conjugation' and label == 'T4':
-                rule = 'plugin exact; desktop recorded'
-                status = 'PASS' if p_value == T4_CONJUGATION else 'FAIL'
-            elif field in HOST_MEDIA_FIELDS:
-                rule, status = 'recorded on both', 'RECORD'
-            elif field in STUB_FIELDS:
-                rule = 'plugin empty; desktop recorded'
-                status = 'PASS' if p_value == '' else 'FAIL'
-                if status == 'FAIL':
-                    report.add('C2.21', 'FAIL', label, '%s should be empty on the plugin' % field, None, p_value)
-            elif field in SENTENCE_FURIGANA_FIELDS and readings:
-                rule = 'identical apart from <span class="term"> boundaries'
-                status = 'PASS' if without_term_spans(d_value) == without_term_spans(p_value) else 'FAIL'
-                if status == 'FAIL':
-                    report.add('C2.20', 'FAIL', label, '%s differs apart from term boundaries' % field,
-                               d_value, p_value)
-            elif field in SENTENCE_FURIGANA_FIELDS:
-                rule = 'plugin equals its sentence (no readings below SDK 0.8.0)'
-                status = 'PASS' if p_value == p.get('sentence') else 'FAIL'
-                report.add('C4.5', status, label, 'plugin %s is the plain sentence' % field, None, p_value)
-            elif field in STYLED_FIELDS + STYLED_FIRST_FIELDS:
-                rule = 'identical apart from <style> text and images'
-                styled_step = step if label == 'T6b' else ('C2.13' if field in STYLED_FIRST_FIELDS else 'C2.10')
-                status = compare_styled(report, styled_step, label, field, d_value, p_value)
-            else:
-                rule = 'identical'
-                status = 'PASS' if d_value == p_value else 'FAIL'
-                if status == 'FAIL':
-                    report.add(step, 'FAIL', label, '%s differs' % field, d_value, p_value)
-            report.field(label, field, rule, status, d_value, p_value)
-        mismatched = [row for row in report.field_rows if row['note'] == label and row['status'] == 'FAIL']
-        if not mismatched:
-            report.add('C2.22' if label != 'T6b' else 'C5.3', 'PASS', label,
-                       'every compared field matches, apart from the rows reported separately')
+        if label == 'T6b':
+            compare_term_fields(report, label, d, p, readings, 'C5.3')
+        else:
+            compare_term_fields(report, label, d, p, readings, 'C2.22', TERM_FIELD_ROWS,
+                                {'conjugation': T4_CONJUGATION} if label == 'T4' else None)
 
     def both(label, field):
         d, p = pairs[label]
@@ -957,6 +1068,38 @@ def check_term_notes(report, desktop, plugin, readings):
             first, second = plain.find('(%s)<br>' % JITENDEX), plain.find('(%s)<br>' % JMNEDICT)
             report.add('C5.2', 'PASS' if 0 <= first < second else 'FAIL', 'T6',
                        '%s glossary-plain has the Jitendex line, then the JMnedict line' % platform)
+
+
+def check_pronunciation_notes(report, desktop, plugin, readings=True):
+    """P1, P2, F1, and F2: every field identical on both (C12.1), with the exceptions
+    compare_term_fields names, F2's conjugation recorded on desktop and checked exactly on the
+    plugin (C12.2), and the values the dictionaries give P1, P2, and F1 on both (C12.3 to C12.5).
+    readings is as for check_term_notes."""
+    pairs = pair(report, desktop, plugin, 'AuditTerm', PRONUNCIATION_NOTES)
+    for label, (d, p) in pairs.items():
+        compare_term_fields(report, label, d, p, readings, 'C12.1',
+                            plugin_exact={'conjugation': F2_CONJUGATION} if label == 'F2' else None)
+    if 'F2' in pairs:
+        d, p = pairs['F2']
+        d_value, p_value = d.get('conjugation'), p.get('conjugation')
+        report.add('C12.2', 'PASS' if p_value == F2_CONJUGATION else 'FAIL', 'F2',
+                   'plugin conjugation is %r (desktop recorded; its names are English)' % F2_CONJUGATION,
+                   d_value, p_value)
+    for label, (step, values) in PRONUNCIATION_VALUES.items():
+        if label not in pairs:
+            continue
+        d, p = pairs[label]
+        for field, expected in values.items():
+            for platform, note in (('desktop', d), ('plugin', p)):
+                value = note.get(field)
+                if isinstance(expected, tuple):
+                    (name, mark), count = expected
+                    ok = value.count(mark) == count
+                    message = '%s %s marks %d %s mora%s' % (platform, field, count, name, '' if count == 1 else 's')
+                else:
+                    ok = value == expected
+                    message = '%s %s is the value its dictionaries give' % (platform, field)
+                report.add(step, 'PASS' if ok else 'FAIL', label, message, d.get(field), p.get(field))
 
 
 def check_kanji_notes(report, desktop, plugin):
@@ -1190,10 +1333,11 @@ def check_plugin_settings(report, state):
 
 
 def check_plugin_dictionaries(state):
-    """Problems with the plugin's dictionaries: missing, wrong revision, wrong order, sorting on."""
+    """Problems with the plugin's dictionaries: missing, wrong revision, wrong order, sorting on.
+    Other dictionaries may be installed (disabled) anywhere among R3's."""
     problems = []
     installed = {item['title']: item['revision'] for item in state.get('dictionaries', [])}
-    for title, revision in DICTIONARIES:
+    for title, revision in R3_DICTIONARIES:
         if title not in installed:
             problems.append('%s is not installed' % title)
         elif installed[title] != revision:
@@ -1202,9 +1346,23 @@ def check_plugin_dictionaries(state):
     expected = [title for title, _ in DICTIONARIES]
     if active != expected:
         problems.append('the enabled dictionaries, in order, are %s; expected exactly %s' % (active, expected))
+    r3_titles = [title for title, _ in R3_DICTIONARIES]
+    listed = [title for title in state.get('installedOrder', []) if title in r3_titles]
+    if all(title in installed for title in r3_titles) and listed != r3_titles:
+        problems.append('the Dictionaries tab lists R3\'s dictionaries in the order %s; expected %s'
+                        % (listed, r3_titles))
     if state.get('sortFrequencyDictionary'):
         problems.append('results are sorted by %s; no sort dictionary may be chosen' % state['sortFrequencyDictionary'])
     return problems
+
+
+def check_phase_dictionaries_disabled(report, state):
+    """C1.8: the phase-scoped dictionaries are disabled again at the end of the device run."""
+    phase = [title for title, _ in PHASE_DICTIONARIES]
+    enabled = [title for title in state.get('activeDictionaries', []) if title in phase]
+    report.add('C1.8', 'FAIL' if enabled else 'PASS', 'settings',
+               'the plugin ends with %s enabled: a step that enabled them did not disable them again' % enabled
+               if enabled else 'the pronunciation and form-of dictionaries are disabled again')
 
 
 def yomitan_settings(export_path):
@@ -1215,12 +1373,12 @@ def yomitan_settings(export_path):
     profile = options['profiles'][options['profileCurrent']]['options']
 
     by_name = {entry['name']: entry for entry in profile['dictionaries']}
-    missing = [title for title, _ in DICTIONARIES if title not in by_name]
+    missing = [title for title, _ in R3_DICTIONARIES if title not in by_name]
     if missing:
         raise RuntimeError('Import these dictionaries into desktop Yomitan first: %s' % ', '.join(missing))
-    pinned = [dict(by_name[title], enabled=True) for title, _ in DICTIONARIES]
+    pinned = [dict(by_name[title], enabled=title in dict(DICTIONARIES)) for title, _ in R3_DICTIONARIES]
     others = [dict(entry, enabled=False) for entry in profile['dictionaries']
-              if entry['name'] not in dict(DICTIONARIES)]
+              if entry['name'] not in dict(R3_DICTIONARIES)]
     profile['dictionaries'] = pinned + others
     profile['general']['sortFrequencyDictionary'] = None
 
@@ -1251,10 +1409,11 @@ def step(message):
     sys.stdout.flush()
 
 
-def setup_android(args):
+def setup_android(args, folder=None):
     """Prepares the device for the plan: builds and installs the plugin and its test helper,
     empties AuditTest (with --clean), creates AnkiDroid's decks and note types, resets the
-    plugin's Anki settings, and checks its dictionaries. Returns the problems found."""
+    plugin's Anki settings, pushes AuditPronunciation's zip, and checks its dictionaries. The zip is
+    written to folder (default: the --out folder) first. Returns the problems found."""
     step('Checking the device')
     run_adb(args.adb, args.serial, ['get-state'])
     if not args.no_build:
@@ -1288,6 +1447,17 @@ def setup_android(args):
     step('Resetting the Anki settings of the plugin to the defaults')
     run_helper(args.adb, args.serial, 'resetAnkiSettings')
 
+    step('Pushing AuditPronunciation.zip to the device')
+    folder = folder or args.out
+    os.makedirs(folder, exist_ok=True)
+    local_zip = os.path.join(folder, AUDIT_PRONUNCIATION_ZIP)
+    with open(local_zip, 'wb') as out:
+        out.write(audit_pronunciation_zip())
+    remote_dir = '/sdcard/Download/anki-test-dictionaries'
+    run_adb(args.adb, args.serial, ['shell', 'mkdir', '-p', remote_dir])
+    run_adb(args.adb, args.serial, ['push', local_zip, remote_dir + '/' + AUDIT_PRONUNCIATION_ZIP])
+    print('Pushed %s to %s' % (AUDIT_PRONUNCIATION_ZIP, remote_dir))
+
     step('Checking the plugin\'s dictionaries')
     problems += check_plugin_dictionaries(run_helper(args.adb, args.serial, 'dumpPluginState'))
     return problems
@@ -1305,7 +1475,7 @@ def report_problems(problems, done):
 
 
 def command_setup(args, folder):
-    if report_problems(setup_android(args), 'The device is ready for Phase 3.'):
+    if report_problems(setup_android(args, folder), 'The device is ready for Phase 3.'):
         return 1
     return command_serve(args, folder)
 
@@ -1347,39 +1517,57 @@ def command_reference_setup(args, folder):
     with open(settings_path, 'w', encoding='utf-8') as out:
         json.dump(yomitan_settings(args.yomitan_settings), out, ensure_ascii=False, indent=1)
     print(os.path.abspath(settings_path))
+    zip_path = os.path.abspath(os.path.join(folder, AUDIT_PRONUNCIATION_ZIP))
+    with open(zip_path, 'wb') as out:
+        out.write(audit_pronunciation_zip())
+    print(zip_path)
+    print('Import %s into desktop Yomitan before the settings file.' % zip_path)
     if report_problems(problems, 'Import %s into desktop Yomitan.' % os.path.abspath(settings_path)):
         return 1
     return command_serve(args, folder)
 
 
 def command_reference_save(args, folder):
-    """Writes the golden file from desktop's AuditTest notes, after the reference capture's adds."""
+    """Writes the golden file from desktop's AuditTest notes, after the reference capture's adds.
+    With --append, adds desktop's P1, P2, F1, and F2 to the golden file instead (append_reference)."""
     notes = desktop_notes(args.anki_connect)
-    report = Report()
-    for model, specs in (('AuditTerm', TERM_NOTES), ('AuditTerm', SECTION5_NOTES), ('AuditTerm', TAGGED_NOTES),
-                         ('AuditTerm', AUDIO_NOTES), ('AuditKanji', KANJI_NOTES)):
-        pair(report, notes, notes, model, specs)
-    # pair() looks each note up twice, as desktop and as plugin; both halves are desktop's here.
-    problems = ['%s: %s' % (result['subject'], result['message']) for result in report.results
-                if 'desktop' in result['message']]
-    if len(notes) != REFERENCE_NOTE_COUNT:
-        problems.append('AuditTest holds %d notes, expected %d' % (len(notes), REFERENCE_NOTE_COUNT))
+    today = datetime.date.today().isoformat()
+    reference = None
+    if args.append:
+        try:
+            reference = append_reference(load_reference(REFERENCE_FILE)[0], notes, args.yomitan_version, today)
+            problems = []
+        except ValueError as error:
+            problems = [str(error)]
+    else:
+        report = Report()
+        for model, specs in (('AuditTerm', TERM_NOTES), ('AuditTerm', SECTION5_NOTES), ('AuditTerm', TAGGED_NOTES),
+                             ('AuditTerm', AUDIO_NOTES), ('AuditTerm', PRONUNCIATION_NOTES),
+                             ('AuditKanji', KANJI_NOTES)):
+            pair(report, notes, notes, model, specs)
+        # pair() looks each note up twice, as desktop and as plugin; both halves are desktop's here.
+        problems = ['%s: %s' % (result['subject'], result['message']) for result in report.results
+                    if 'desktop' in result['message']]
+        if len(notes) != REFERENCE_NOTE_COUNT:
+            problems.append('AuditTest holds %d notes, expected %d' % (len(notes), REFERENCE_NOTE_COUNT))
     if problems:
         for problem in problems:
             print('FAIL: %s' % problem)
         print('Nothing written; %s is unchanged.' % REFERENCE_FILE)
         return 1
-    reference = {
-        'captured': datetime.date.today().isoformat(),
-        'yomitan_version': args.yomitan_version,
-        'anki_connect_version': anki_connect(args.anki_connect, 'version'),
-        'dictionaries': [{'title': title, 'revision': revision} for title, revision in DICTIONARIES],
-        'notes': [note.to_json() for note in notes],
-    }
+    if reference is None:
+        reference = {
+            'captured': today,
+            'yomitan_version': args.yomitan_version,
+            'anki_connect_version': anki_connect(args.anki_connect, 'version'),
+            'dictionaries': [{'title': title, 'revision': revision} for title, revision in R3_DICTIONARIES],
+            'notes': [note.to_json() for note in notes],
+        }
     with open(REFERENCE_FILE, 'w', encoding='utf-8') as out:
         json.dump(reference, out, ensure_ascii=False, indent=1)
         out.write('\n')
-    print('Wrote %d notes to %s' % (len(notes), REFERENCE_FILE))
+    print('Wrote %d notes to %s%s' % (len(reference['notes']), REFERENCE_FILE,
+                                      ', %d of them appended' % len(notes) if args.append else ''))
     return 0
 
 
@@ -1584,6 +1772,26 @@ def stop_serving(args, server):
     run_adb(args.adb, args.serial, ['reverse', '--remove', 'tcp:%d' % args.port])
 
 
+def audit_pronunciation_zip():
+    """The bytes of AuditPronunciation's zip. The entries are in name order with a fixed timestamp, so
+    the bytes do not depend on the time or the file system."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w') as archive:
+        for name in sorted(os.listdir(AUDIT_PRONUNCIATION_DIR)):
+            with open(os.path.join(AUDIT_PRONUNCIATION_DIR, name), 'rb') as source:
+                data = source.read()
+            archive.writestr(zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
+    return out.getvalue()
+
+
+def command_audit_dictionary(args, folder):
+    path = os.path.abspath(os.path.join(folder, AUDIT_PRONUNCIATION_ZIP))
+    with open(path, 'wb') as out:
+        out.write(audit_pronunciation_zip())
+    print(path)
+    return 0
+
+
 def command_serve(args, folder):
     step('Serving the test page')
     server = serve_page(args)
@@ -1637,14 +1845,15 @@ def desktop_sound_name(name):
     return name[:-4] + '.ogg' if name.endswith('.oga') else name
 
 
-def check_audio(report, desktop, plugin, media, captured):
+def check_audio(report, desktop, plugin, media, dates):
     """Compares each note's audio field: the plugin's file must be the one desktop stored, by name
-    (which holds its SHA-1) and by content. media(name) returns the bytes of AnkiDroid's file, or None."""
+    (which holds its SHA-1) and by content. media(name) returns the bytes of AnkiDroid's file, or None.
+    dates is capture_dates' result for the golden file."""
     rule = 'same file as desktop\'s (C11)'
     # A lookup failure is reported here only for the notes no other check looks up (TG and the audio
     # notes). The other lookups go to a discarded report, so that each failure appears once.
     groups = ((TERM_NOTES, False), (SECTION5_NOTES, False), ({'TG': TAGGED_NOTES['TG']}, True),
-              ({'TB': TAGGED_NOTES['TB']}, False), (AUDIO_NOTES, True))
+              ({'TB': TAGGED_NOTES['TB']}, False), (AUDIO_NOTES, True), (PRONUNCIATION_NOTES, False))
     for specs, reported in groups:
         lookup = pair(report if reported else Report(), desktop, plugin, 'AuditTerm', specs)
         for label, (d, p) in lookup.items():
@@ -1660,6 +1869,8 @@ def check_audio(report, desktop, plugin, media, captured):
             else:
                 message = 'audio differs'
                 if label in REMOTE_AUDIO_NOTES:
+                    captured = (dates['appended'] if dates['appended'] and label in PRONUNCIATION_NOTES
+                                else dates['captured'])
                     message += '; the source may have changed its file since the capture on %s' % captured
                 report.add('C11.1', 'FAIL', label, message, d_value, p_value)
             if name is not None:
@@ -1685,6 +1896,59 @@ def load_reference(path):
     return reference, notes
 
 
+def english_list(items):
+    """['a', 'b', 'c'] -> 'a, b, and c'."""
+    items = list(items)
+    if len(items) < 3:
+        return ' and '.join(items)
+    return '%s, and %s' % (', '.join(items[:-1]), items[-1])
+
+
+def capture_dates(reference):
+    """When the golden file's notes were captured: 'captured' for the capture of every step, and
+    'appended' for the later capture of the pronunciation and form-of notes alone, or None when
+    they were not captured separately."""
+    return {'captured': reference.get('captured'), 'appended': (reference.get('appended') or {}).get('captured')}
+
+
+def append_reference(reference, notes, yomitan_version, today):
+    """The golden file reference with notes, desktop's AuditTest after a capture of only the
+    pronunciation and form-of steps, added after its own notes. Raises ValueError, naming the
+    problem, when the capture used another desktop Yomitan version, the golden file already holds
+    these notes, or notes are not exactly P1, P2, F1, and F2."""
+    if yomitan_version != reference.get('yomitan_version'):
+        raise ValueError('the golden file was captured with desktop Yomitan %s, not %s; capture the notes '
+                         'with %s' % (reference.get('yomitan_version'), yomitan_version,
+                                      reference.get('yomitan_version')))
+    if 'appended' in reference:
+        raise ValueError('the golden file already holds %s, appended on %s' % (
+            english_list(reference['appended']['labels']), reference['appended']['captured']))
+    # A golden file written by a full capture holds these notes too, without "appended".
+    existing = [Note(item['id'], item['model'], item['fields'], item['tags']) for item in reference['notes']]
+    held = [label for label, (first, occurrence, _) in PRONUNCIATION_NOTES.items()
+            if find_note(existing, 'AuditTerm', first, occurrence)]
+    if held:
+        raise ValueError('the golden file already holds %s, captured on %s' % (
+            english_list(held), reference.get('captured')))
+    if len(notes) != len(PRONUNCIATION_NOTES):
+        raise ValueError('AuditTest holds %d notes, expected only the %d of %s: delete the others, or start '
+                         'from an empty AuditTest' % (len(notes), len(PRONUNCIATION_NOTES),
+                                                      english_list(PRONUNCIATION_NOTES)))
+    report = Report()
+    pair(report, notes, notes, 'AuditTerm', PRONUNCIATION_NOTES)
+    # pair() looks each note up twice, as desktop and as plugin; both halves are desktop's here.
+    problems = ['%s: %s' % (result['subject'], result['message']) for result in report.results
+                if 'desktop' in result['message']]
+    if problems:
+        raise ValueError('; '.join(problems))
+    merged = {'captured': reference.get('captured'),
+              'appended': {'captured': today, 'labels': list(PRONUNCIATION_NOTES)}}
+    merged.update((key, value) for key, value in reference.items() if key != 'captured')
+    merged['dictionaries'] = [{'title': title, 'revision': revision} for title, revision in R3_DICTIONARIES]
+    merged['notes'] = reference['notes'] + [note.to_json() for note in notes]
+    return merged
+
+
 def command_check(args, folder):
     if not os.path.exists(args.reference):
         raise RuntimeError('No golden file at %s: do the reference capture '
@@ -1706,8 +1970,12 @@ def command_check(args, folder):
     report = Report()
     readings = host_at_least(host, READINGS_SDK)
     images = host_at_least(host, IMAGES_SDK)
+    dates = capture_dates(reference)
+    appended = (', with %s captured %s' % (english_list(reference['appended']['labels']), dates['appended'])
+                if dates['appended'] else '')
     report.header = [
-        'Reference: desktop Yomitan %s, captured %s.' % (reference.get('yomitan_version'), reference.get('captured')),
+        'Reference: desktop Yomitan %s, captured %s%s.' % (reference.get('yomitan_version'), dates['captured'],
+                                                            appended),
         'Host: %s. Sentence furigana is checked %s.' % (
             host_description(host), 'against desktop (C2.20, C4.3)' if readings else 'as the plain sentence (C4.5)'),
         'Next: Phase 13 with Dokuen Pro, or Phase 12 without it.' if images
@@ -1717,7 +1985,9 @@ def command_check(args, folder):
         print(line)
     print()
     check_plugin_settings(report, state)
+    check_phase_dictionaries_disabled(report, state)
     check_term_notes(report, desktop, plugin, readings)
+    check_pronunciation_notes(report, desktop, plugin, readings)
 
     def media(name):
         local = pull_anki_media(args.adb, args.serial, name, os.path.join(folder, 'media'))
@@ -1726,7 +1996,7 @@ def command_check(args, folder):
         with open(local, 'rb') as source:
             return source.read()
 
-    check_audio(report, desktop, plugin, media, reference.get('captured'))
+    check_audio(report, desktop, plugin, media, dates)
     check_kanji_notes(report, desktop, plugin)
     check_structured_content(report, desktop, plugin)
     check_overwrite(report, plugin)
@@ -1752,6 +2022,7 @@ def main():
     setup.add_argument('--clean', action='store_true', help='delete every note in AuditTest in AnkiDroid')
     setup.add_argument('--no-build', action='store_true', help='install the APKs already built')
     commands.add_parser('serve', help='serve the test page again')
+    commands.add_parser('audit-dictionary', help='write the zip of the AuditPronunciation dictionary')
     check = commands.add_parser('check', help='check the notes and settings after the plan\'s steps')
     check.add_argument('--reference', default=REFERENCE_FILE, help='the golden file of desktop notes')
     reference_setup = commands.add_parser('reference-setup', help='prepare desktop Anki for the reference capture')
@@ -1761,12 +2032,16 @@ def main():
     reference_save = commands.add_parser('reference-save', help='write the golden file from desktop\'s notes')
     reference_save.add_argument('--yomitan-version', required=True,
                                 help='the desktop Yomitan version, such as 26.9.8.0')
+    reference_save.add_argument('--append', action='store_true',
+                                help='add P1, P2, F1, and F2, captured on their own, to the golden file; '
+                                     '--yomitan-version must be the golden file\'s')
     args = parser.parse_args()
 
     folder = os.path.join(args.out, '%s-%s' % (datetime.datetime.now().strftime('%Y%m%d-%H%M%S'), args.command))
     os.makedirs(folder, exist_ok=True)
     try:
         return {'setup': command_setup, 'serve': command_serve, 'check': command_check,
+                'audit-dictionary': command_audit_dictionary,
                 'reference-setup': command_reference_setup,
                 'reference-save': command_reference_save}[args.command](args, folder)
     except (RuntimeError, subprocess.CalledProcessError, OSError) as error:

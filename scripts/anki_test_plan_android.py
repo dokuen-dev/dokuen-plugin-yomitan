@@ -1648,8 +1648,8 @@ class Dashboard:
         return [item.text for item in items]
 
     def dictionary_order(self):
-        """The dictionaries tab's cards, top to bottom: their titles."""
-        titles = [title for title, _ in plan.DICTIONARIES]
+        """The dictionaries tab's cards, top to bottom: their titles (R3's nine)."""
+        titles = [title for title, _ in plan.R3_DICTIONARIES]
         return [text for text in self.texts() if text in titles]
 
     def move_dictionary(self, title, direction):
@@ -1671,6 +1671,31 @@ class Dashboard:
                           and node.contains(button) and node is not card]) if button else None
         self.device.tap(self.find(match, 'the %s button of %s' % (desc, title)))
         time.sleep(1.0)
+
+    def set_dictionary_enabled(self, title, on):
+        """Turns the switch on title's card on or off. The switch is found inside the card, as
+        move_dictionary finds the card's buttons, since it sits at the card's right edge, which can
+        be farther from the title than a switch's usual reach."""
+        self.changed()
+
+        def match(nodes):
+            label = first([node for node in self.mine(nodes) if node.text == title])
+            if label is None:
+                return None
+            cards = [node for node in self.mine(nodes) if node.clickable and node.contains(label)
+                     and node.height > label.height * 2]
+            card = min(cards, key=lambda node: node.height) if cards else None
+            if card is None:
+                return None
+            return first([node for node in self.mine(nodes) if node.checkable and card.contains(node)])
+        node = self.find(match, 'the switch of %s' % title)
+        if node.checked != on:
+            self.device.tap(node)
+            changed = self.device.wait(lambda nodes: (lambda found: found is not None and found.checked == on)(
+                match(nodes)), 5)
+            if not changed:
+                raise StepFailed('The %s switch of %s did not turn %s' % (
+                    'on' if not on else 'off', title, 'on' if on else 'off'))
 
     # The Audio card
 
@@ -3396,7 +3421,7 @@ def add_kyoto_again(run):
 @step('6.25')
 def jitendex_first(run):
     order = move_dictionary_above(run, plan.JITENDEX, plan.JMNEDICT)
-    run.expect(order, [title for title, _ in plan.DICTIONARIES], 'the dictionary order')
+    run.expect(order, [title for title, _ in plan.R3_DICTIONARIES], 'the dictionary order')
     run.dokuen.restart_session()
     run.plugin_restarted = False
 
@@ -3471,6 +3496,42 @@ def audio_defaults_again(run):
     dashboard.remove_audio_sources()
     dashboard.set_audio_switch(True)
     check_audio_defaults(run)
+
+
+NINE_DICTIONARIES = [title for title, _ in plan.R3_DICTIONARIES]
+FIVE_DICTIONARIES = [title for title, _ in plan.DICTIONARIES]
+
+
+def set_phase_dictionaries(run, on):
+    """Turns R3's phase-scoped dictionaries on or off in the Dictionaries tab, checks that the tab
+    still lists the nine in R3's order and that the plugin's search order holds the expected
+    dictionaries, and starts a new Dokuen session, since the plugin reads the order then."""
+    dashboard = run.dashboard
+    dashboard.open('Dictionaries')
+    for title, _ in plan.PHASE_DICTIONARIES:
+        dashboard.set_dictionary_enabled(title, on)
+    run.expect(dashboard.dictionary_order(), NINE_DICTIONARIES, 'the dictionary order')
+    state = run.anki.helper('dumpPluginState')
+    run.expect(state.get('activeDictionaries'), NINE_DICTIONARIES if on else FIVE_DICTIONARIES,
+               'the dictionaries that are on, in order')
+    run.dokuen.restart_session()
+    run.plugin_restarted = False
+
+
+@step('6.38')
+def enable_phase_dictionaries(run):
+    set_phase_dictionaries(run, True)
+
+
+simple_add('6.39', '沢山', '沢山', 'たくさん')
+simple_add('6.40', 'ありがとう', 'ありがとう', 'ありがとう')
+simple_add('6.41', '行か', '行く', 'いく')
+simple_add('6.42', '書かせた', '書く', 'かく')
+
+
+@step('6.43')
+def disable_phase_dictionaries(run):
+    set_phase_dictionaries(run, False)
 
 
 # ---------------------------------------------------------------------------------------------

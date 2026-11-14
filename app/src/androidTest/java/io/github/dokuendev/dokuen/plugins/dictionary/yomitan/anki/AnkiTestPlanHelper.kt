@@ -208,6 +208,7 @@ class AnkiTestPlanHelper {
             "dumpPluginState",
             JSONObject()
                 .put("dictionaries", dictionaries)
+                .put("installedOrder", list("installed_dictionaries"))
                 .put("activeDictionaries", list("active_dictionaries"))
                 .put("sortFrequencyDictionary", prefs.getString("sort_frequency_dictionary", "") ?: "")
                 .put(

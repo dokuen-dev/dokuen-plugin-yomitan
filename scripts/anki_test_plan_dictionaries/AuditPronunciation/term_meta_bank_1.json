@@ -1,0 +1,7 @@
+[
+ ["ありがとう", "pitch", {"reading": "ありがとう", "pitches": [
+  {"position": 2, "nasal": 3, "tags": ["AuditTag"]},
+  {"position": "LHHHH", "tags": ["AuditUndefined"]}]}],
+ ["ありがとう", "ipa", {"reading": "ありがとう", "transcriptions": [
+  {"ipa": "[a̠ɾʲiŋa̠to̞ː]", "tags": ["AuditTag"]}]}]
+]

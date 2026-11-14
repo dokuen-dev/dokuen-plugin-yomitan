@@ -132,6 +132,10 @@ knowing, it asks, or with `--unattended` skips both.
   dozens of screens.
 - **The dashboard.** Controls are found by their labels. The card format tabs are scrolled by
   tapping the tab at the strip's edge, because a swipe there would also turn the dashboard's page.
+  A dictionary's switch is found inside the dictionary's card, and 6.38 and 6.43 turn the four
+  phase-scoped dictionaries on and off there. Each step then checks the order of the cards and reads
+  the plugin's search order through the helper, since a dictionary's place in the tab is its search
+  priority.
 - **The Audio card.** Each step that sets the audio sources (6.26 to 6.36, 10.7, and 10.8) puts
   the card's defaults back afterwards (no sources, **Enable Default Audio Sources** on, and an idle
   download timeout of `0`), also when the step fails, so that a failure does not affect the steps
@@ -162,7 +166,7 @@ knowing, it asks, or with `--unattended` skips both.
   of the helper restarts the plugin's process. So the runner starts a new session (Dokuen's
   main page, **Stop**, **Start**, sharing Chrome) before the first scan of a run and before the
   first scan after each run of the helper, as the plan's 8.3 does after the check. It also starts
-  one when 6.23 and 6.25 ask for one, and when the overlay does not appear, as happens when the
+  one when 6.23, 6.25, 6.38, and 6.43 ask for one, and when the overlay does not appear, as happens when the
   screen sharing has ended on its own.
 - **Interruptions.** A prompt no step expects, such as Google Play asking for a review of Dokuen,
   is dismissed.

@@ -55,9 +55,12 @@ Throughout:
 Already installed (this plan does not cover installing them): on the desktop, Python 3, `adb`, and
 a checkout of this repository with what its README lists for building it; on Android, AnkiDroid
 (from the Play Store, first-run setup done), the host app (`dokuen-android`), and this plugin with
-the five dictionaries of R3 imported, enabled in R3's order (Up/Down arrows), no other dictionary
-enabled, and no sort dictionary chosen. The device also needs internet access for the online audio
-sources that `{audio}` downloads from (1.3).
+the nine dictionaries of R3 imported and listed in R3's order (Up/Down arrows), the first five of
+them enabled, no other dictionary enabled, and no sort dictionary chosen. Setup (2.1) pushes
+AuditPronunciation's zip to the device's `Download/anki-test-dictionaries` folder before it checks
+the dictionaries, so if AuditPronunciation is not imported yet, import it from there when setup
+reports it missing, and run setup again. The device also needs internet access for the online
+audio sources that `{audio}` downloads from (1.3).
 
 A release is covered by three full runs of this plan, each done from start to finish in one
 configuration (R10):
@@ -166,7 +169,8 @@ scanning the test page in Chrome.
 Until 6.26, the audio settings are the defaults of 3.8. Steps 6.26 to 6.37 change them in the
 **Anki Export** tab's **Audio** card, as the reference capture changed desktop's for the same
 notes. Each of 6.26 to 6.36 sets the card, then scans and adds its note, and 6.37 restores the
-defaults, so the notes added after Phase 6 are unaffected. To set the sources in a step, hide
+defaults, so the notes added after it are unaffected. Steps 6.38 to 6.43 enable R3's dictionaries
+6 to 9 for the notes P1, P2, F1, and F2 (R4), and then disable them again. To set the sources in a step, hide
 Dokuen's overlay, remove any sources left over, and set **Enable Default Audio Sources** as the
 step says. Then, for each source the step names, in order, tap **Add source** and choose the source's type
 in its menu (**Source 1**, **Source 2**, and so on). For a custom URL, choose **Custom URL** (or
@@ -214,6 +218,12 @@ in its menu (**Source 1**, **Source 2**, and so on). For a custom URL, choose **
 - [ ] **6.35** Hide the overlay. Set the audio sources to a **Custom URL** of `http://localhost:8766/audio/stall` alone, with **Enable Default Audio Sources** off, and set **Idle download timeout (in milliseconds)** to `2000`. Scan `食べる`. Add 食べる【たべる】 via `AuditVocab`. Confirm the note is added: the link reads **Added: AuditVocab**, and the host also shows the message `Note added to Anki, but {audio} is empty because its download timed out.` in its own message area. Desktop adds the note and shows nothing. The plugin's message is a deliberate difference (see "`{audio}` reports timed-out downloads and unreachable sources" in "Deliberate differences" in `architecture.md`, and R7).
 - [ ] **6.36** Hide the overlay. Set **Idle download timeout (in milliseconds)** back to `0`. Set the audio sources to a **Custom URL** of `http://localhost:8767/audio/closed` alone, with **Enable Default Audio Sources** off. Scan `食べる`. Add 食べる【たべる】 via `AuditVocab`. Confirm the note is added: the link reads **Added: AuditVocab**, and the host also shows the message `Note added to Anki, but {audio} is empty because no audio source could be reached.` in its own message area. Desktop adds the note and shows nothing. The plugin's message is a deliberate difference (see "`{audio}` reports timed-out downloads and unreachable sources" in "Deliberate differences" in `architecture.md`).
 - [ ] **6.37** Hide the overlay. Remove every audio source, and turn **Enable Default Audio Sources** on. Confirm the card lists no sources and shows no text in their place, as in 5.25, and that **Idle download timeout (in milliseconds)** reads `0`. Nothing is scanned or added. (The check script confirms these defaults, C1.7.)
+- [ ] **6.38** Hide the overlay. In the plugin's **Dictionaries** tab, turn on the switches of `wty-ja-en`, `Wadoku Pitch Accent`, `AuditPronunciation`, and `wty-ja-en-ipa`. A dictionary's place in the tab is its search priority, so the order in which you turn them on does not matter. Confirm the tab lists R3's nine dictionaries in R3's order, from `Jitendex.org [2026-05-05]` to `wty-ja-en-ipa`, that all nine are on, and that no other dictionary is. Stop Dokuen's session and start a new one, as in 6.23.
+- [ ] **6.39** Scan `沢山`. Add 沢山【たくさん】 via `AuditVocab`.
+- [ ] **6.40** Scan `ありがとう`. Add the entry whose headword is `ありがとう` via `AuditVocab`.
+- [ ] **6.41** Scan `行か`. Add 行く【いく】 via `AuditVocab`.
+- [ ] **6.42** Scan `書かせた`. Add the first 書く【かく】 entry via `AuditVocab`.
+- [ ] **6.43** Hide the overlay. In **Dictionaries**, turn off the switches of `wty-ja-en`, `Wadoku Pitch Accent`, `AuditPronunciation`, and `wty-ja-en-ipa`. Confirm the dictionaries that are on are Jitendex, JMnedict, KANJIDIC, JPDBv2㋕, and BCCWJ, in this order, and that the four are off. Stop Dokuen's session and start a new one, as in 6.23. (The check script confirms that the four are off, C1.8.)
 
 ## Phase 7: Duplicate detection (Android)
 
@@ -364,7 +374,7 @@ Do not substitute your own names or words for these.
 |---|---|
 | **Decks** | `AuditTest` (root), `AuditTest::Sub` (its sub-deck) |
 | **Note types** | `AuditTerm`, 44 fields: `Expression`, `Reading`, `Glossary`, then one field per other term marker, named after it. `AuditKanji`, 11 fields: `Character`, `Kunyomi`, `Onyomi`, `Glossary`, then one field per other kanji marker the plan checks. The exact lists are `TERM_FIELDS` and `KANJI_FIELDS` in `scripts/anki_test_plan.py`. Both show the first field on the front of the card and `Glossary` on the back. |
-| **Dictionaries** | Exactly 5, at pinned revisions and in a fixed order (R3). |
+| **Dictionaries** | Exactly 9, at pinned revisions and in a fixed order (R3). The first 5 are enabled throughout, and the other 4 only in 6.38 to 6.43. |
 | **Card formats** | Exactly 5, in this order: |
 
 | # | Format | Type | Icon | Deck / Note type | Field values that are not the default |
@@ -392,8 +402,8 @@ compares (7.20, 7.21); `AuditBadMarker` holds an unknown marker (6.22). Together
 
 ## R3. Dictionaries
 
-Every expected value in this plan comes from these five dictionaries, at exactly these revisions,
-enabled on both platforms in exactly this order (1 is the highest priority):
+Every expected value in this plan comes from these nine dictionaries, at exactly these revisions,
+listed on both platforms in exactly this order (1 is the highest priority):
 
 | # | Title | Revision (`index.json`) | Contents |
 |---|---|---|---|
@@ -402,12 +412,32 @@ enabled on both platforms in exactly this order (1 is the highest priority):
 | 3 | `KANJIDIC [2026-147]` | `kanjidic2.2026-147` | Kanji |
 | 4 | `JPDBv2㋕` | `JPDB v2.2 Frequency Kana 2024-10-13` | Term frequencies; its `index.json` declares `"frequencyMode": "rank-based"` |
 | 5 | `BCCWJ` | `1` | Term frequencies, the combined short-unit and long-unit build (`BCCWJ_SUW_LUW_combined.zip`, since the revision `1` alone does not identify the build); its `index.json` declares no `frequencyMode` |
+| 6 | `wty-ja-en` | `2026.10.22` | Terms, with form-of rows |
+| 7 | `Wadoku Pitch Accent` | `20260705.01` | Pitch accents (term meta), with devoiced marks |
+| 8 | `AuditPronunciation` | `1` | Pitch accents and IPA (term meta), written for this plan |
+| 9 | `wty-ja-en-ipa` | `2026.10.22` | IPA transcriptions (term meta) |
 
-Jitendex, JMnedict, and KANJIDIC publish new revisions regularly, and entries change between
-revisions, so do not use Yomitan's update check or re-import any dictionary during a run. No other
-dictionary may be enabled on either platform: another term dictionary adds its definitions to the
-same popup entries and so changes every glossary marker, and another frequency dictionary changes
-the frequency markers. The order matters wherever an entry has definitions or frequencies from more
+Dictionaries 1 to 5 are enabled throughout. Dictionaries 6 to 9 are imported on both platforms but
+disabled, and only steps 6.38 to 6.43 (D4.36 to D4.41 in the reference capture) enable them, for
+the notes P1, P2, F1, and F2 (R4). Enabled anywhere else, they would change the other notes: the
+term dictionary `wty-ja-en` would add its definitions to their glossaries, and the other three
+would add values to their pronunciation markers.
+
+AuditPronunciation is a small dictionary written for this plan, from the files in
+`scripts/anki_test_plan_dictionaries/AuditPronunciation/`. The setup script builds its zip, with
+the same bytes on every run, and pushes it to the device's `Download/anki-test-dictionaries`
+folder (R6); `python scripts/anki_test_plan.py audit-dictionary` writes the same zip into its
+report folder and prints its path. It holds only pitch accent and IPA rows (term meta) for
+ありがとう, so it adds nothing to any glossary. Its rows cover what no real dictionary available to
+this plan has, which is a nasal mark, pitch tags with and without a tag-bank entry, a pitch given
+as a high-low string, and an IPA transcription with a tag that its tag bank defines.
+
+Jitendex, JMnedict, KANJIDIC, `wty-ja-en`, and `wty-ja-en-ipa` publish new revisions regularly, and
+entries change between revisions, so do not use Yomitan's update check or re-import any dictionary
+during a run. Apart from 6.38 to 6.43, no dictionary but 1 to 5 may be enabled on either platform:
+another term dictionary adds its definitions to the same popup entries and so changes every
+glossary marker, another frequency dictionary changes the frequency markers, and a pronunciation
+dictionary changes the pronunciation markers. The order matters wherever an entry has definitions or frequencies from more
 than one dictionary, so it must be identical on both platforms. Sorting results by a frequency
 dictionary must be off on both platforms (desktop: no frequency-sorting dictionary selected; plugin:
 no sort dictionary chosen), so the popup's entry order is the same on both. The setup script checks
@@ -432,7 +462,9 @@ entry with the reading.
 
 The notes the check script compares, the steps that add them, and why each word was chosen. All
 words are from Jitendex unless noted. The audio notes, AU1 to AU11, each cover an audio setting
-rather than a word, and only their `audio` field is compared (C11).
+rather than a word, and only their `audio` field is compared (C11). P1, P2, F1, and F2 are added
+with all nine of R3's dictionaries enabled (6.38 to 6.43), and cover pronunciation data and
+form-of rows (C12).
 
 | Note | Capture / plugin step | Word (entry) | Why |
 |---|---|---|---|
@@ -466,6 +498,10 @@ rather than a word, and only their `audio` field is compared (C11).
 | AU9 | D4.32 / 6.34 | 食べる【たべる】 | A Custom URL whose file is served with a Content-Type that neither platform knows, so both name the file `.mp3`. |
 | AU10 | D4.33 / 6.35 | 食べる【たべる】 | A Custom URL whose download stalls, with an idle download timeout of 2000 ms. The download is cancelled, the note is added with `audio` empty, the plugin says that the download timed out, and desktop shows nothing. |
 | AU11 | D4.34 / 6.36 | 食べる【たべる】 | A Custom URL on a port nothing listens on. The note is added with `audio` empty, the plugin says that no audio source could be reached, and desktop shows nothing. |
+| P1 | D4.37 / 6.39 | 沢山【たくさん】 | Wadoku's two pitches (positions 3 and 0), each with a devoiced mora (mora 2), and one untagged IPA transcription from wty-ja-en-ipa. Wadoku's other row for 沢山, whose reading is さわやま, is left out because its reading differs. |
+| P2 | D4.38 / 6.40 | the entry whose headword is ありがとう | Pitches from two dictionaries, Wadoku's (position 2) and then AuditPronunciation's, which add a nasal mark, pitch tags with and without a tag-bank entry, and a pitch given as a high-low string. Its IPA comes from two dictionaries, in R3's order: AuditPronunciation's one transcription, with a tag that its tag bank defines, and then wty-ja-en-ipa's five, four of which carry the tags `Tōkyō`, `Nagoya`, `Ōsaka`, and `Kagoshima`, none of which wty-ja-en-ipa's tag bank defines. |
+| F1 | D4.39 / 6.41 | 行く【いく】, scanned as 行か | A form-of row that only the dictionary reaches. In wty-ja-en, the form-of row 行か is `[["行く", ["imperfective"]], ["行く", ["irrealis stem"]]]`, and the original's deinflector cannot reach 行く from 行か. Both chains have the source "dictionary", and both platforms show their rules as the dictionary wrote them, so `conjugation` is compared byte for byte. The entry also carries the lemma's pronunciations (Wadoku's position 0 for いく, and two IPA transcriptions). |
+| F2 | D4.40 / 6.42 | the first 書く【かく】 entry, scanned as 書かせた | Chains of two sources on one lemma: the conjugation path (causative, then -た), with the source "algorithm", and then the form-of row 書かせた (`[["書く", ["past causative"]]]`), with the source "dictionary". The path through -た to wty-ja-en's form-of row 書かせる (`causative`) needs a verb class, and that row's part of speech (`v`) gives it none, so the part-of-speech filter leaves the row out, and it adds no chain (no "both" chain forms). wty-ja-en's own 書く row is also `v`, so the conjugation path does not reach it either. It is shown as a second 書く【かく】 entry, with only the `past causative` chain, and the note is added from the first. |
 | 椅子 | 7.2 and 7.5 (plugin only) | 椅子【いす】 | The overwrite test (C8). |
 
 Other words used only on the plugin, in Phases 7 and 10: `鉛筆`【えんぴつ】 (duplicate scopes;
@@ -499,7 +535,7 @@ in large text:
 
 1. The words of Phase 6 (and of the reference capture's Phase D4), each on a line of its own followed by `。`: `食べる。`, `動き出す。`,
    `お見舞い。`, `食べさせられた。`, `牛。`, `京都。`, `学習辞典。`, `時雨。`, `鳥居。`, `千鳥。`,
-   `順路。`, `記号。`, `學校。`.
+   `順路。`, `記号。`, `學校。`, `沢山。`, `ありがとう。`, `行か。`, `書かせた。`.
 2. The paragraph T8 and K2 are scanned from: three sentences, with no spaces and no line breaks.
 
    ```
@@ -561,7 +597,7 @@ which the host does not notice on its own, so the reader session is restarted af
 3. Stops if `AuditTest` holds notes, unless `--clean` was given, in which case it deletes them.
 4. Creates the decks and note types of R2 in AnkiDroid, through the test helper. A note type that already exists is kept, but its fields must be exactly the listed ones.
 5. Resets the plugin's Anki settings to the defaults, so that Phase 3 starts from them and Phase 4 from the three default formats.
-6. Checks the plugin's dictionaries: the five of R3, at exactly those revisions, enabled in exactly that order, nothing else enabled, and no sort dictionary.
+6. Writes AuditPronunciation's zip (R3) into its report folder and pushes it to the device's `Download/anki-test-dictionaries` folder. Then it checks the plugin's dictionaries. All nine of R3 must be installed, at exactly those revisions, and listed in R3's order in the **Dictionaries** tab (other installed dictionaries, if disabled, may sit anywhere among them). Exactly the first five must be enabled, in that order, and no sort dictionary may be chosen.
 7. Serves the test page and the local audio sources (R5), and opens the page in Chrome on the device (and in the desktop browser), until Enter is pressed (14.1).
 
 Every run of this plan needs internet access on the device (1.3): the local audio sources work
@@ -582,11 +618,13 @@ makes every check of R8, reporting each under its ID with one of these statuses:
 Which checks apply depends on the SDK version of the host that last started the plugin (R10),
 which the plugin records; the check refuses to run until a Dokuen session has started the plugin
 at least once. The report's header names the reference (desktop Yomitan's version and the capture
-date), the host's level, and which checks that level selects.
+date, and also the date of P1, P2, F1, and F2 when the golden file records that they were captured
+on their own), the host's level, and which checks that level selects.
 
 It finds each note of R4 by its first field and the order it was added: T1 is the first `AuditTerm`
 note whose `Expression` is `食べる`, T4 the second, TG the third, and TB the fourth; T8 is the second
-`動き出す` note; T6b the second `京都` note; AU1 the second `記号` note; and so on. That is why a note added
+`動き出す` note; T6b the second `京都` note; AU1 the second `記号` note; P1, P2, F1, and F2 are the
+only notes whose `Expression` is `沢山`, `ありがとう`, `行く`, and `書く`, respectively; and so on. That is why a note added
 by mistake must be deleted. It also checks each term note's `Reading`, which catches a note added
 from the wrong entry.
 
@@ -656,6 +694,7 @@ file, R6), except where a check below says otherwise, or R10 makes it depend on 
 - **C1.5** Export is on, and the duplicate settings are: checking on, scope Collection, across all models off, Allow adding (7.22).
 - **C1.6** Card tags are empty (6.21).
 - **C1.7** The audio settings are the defaults again (6.37): no audio sources, the default sources on, and an idle download timeout of `0`. A failure means that a step that changed them did not restore them.
+- **C1.8** R3's dictionaries 6 to 9 are disabled again (6.43). A failure means that they were left enabled after 6.42, so the notes added later may hold their definitions and pronunciations.
 
 ### C2. Term notes (T1 to T8)
 
@@ -682,7 +721,7 @@ file, R6), except where a check below says otherwise, or R10 makes it depend on 
 | C2.19 | `sentence`, `cloze-prefix`, `cloze-body`, `cloze-suffix`, `cloze-body-kana` | T1 to T7 | Identical on both; the exact values are C4.4. |
 | C2.20 | `sentence-furigana`, `sentence-furigana-plain` | all | On a host at SDK 0.8.0 or later (C4.5 otherwise): on both, each is identical apart from the `<span class="term">` boundaries in `sentence-furigana`, which follow each platform's own word segmentation (see "Deliberate differences" in `architecture.md`). A reading that differs is a finding to check against that section: Dokuen's furigana can legitimately differ from desktop's dictionaries. |
 | C2.21 | `popup-selection-text`, `url`, `document-title` | all | Empty on the plugin: the markers have no backing subsystem yet, a documented scope boundary. Desktop may fill some of them, depending on its own state, so desktop's values are recorded, not compared. (`audio` is C11.) |
-| C2.22 | every other field | all | Identical on both. This includes the six pronunciation markers (`phonetic-transcriptions`, `pitch-accents`, `pitch-accent-graphs`, `pitch-accent-graphs-jj`, `pitch-accent-positions`, and `pitch-accent-categories`), which are compared like any other field. None of R3's dictionaries is a pronunciation dictionary, so they are empty on both. `AnkiPronunciationMarkersGoldenTest` checks their output with pronunciation data byte for byte against the original's own expected output for its test dictionary (see "Pronunciation markers" in `architecture.md`). |
+| C2.22 | every other field | all | Identical on both. This includes the six pronunciation markers (`phonetic-transcriptions`, `pitch-accents`, `pitch-accent-graphs`, `pitch-accent-graphs-jj`, `pitch-accent-positions`, and `pitch-accent-categories`), which are compared like any other field. R3's first five dictionaries hold no pronunciation data, so these markers are empty on both for every term note except P1, P2, F1, and F2, which are added with R3's pronunciation dictionaries enabled (C12). `AnkiPronunciationMarkersGoldenTest` checks their output with pronunciation data byte for byte against the original's own expected output for its test dictionary (see "Pronunciation markers" in `architecture.md`). |
 | C2.23 | `screenshot`, `clipboard-image`, `clipboard-text` | all | Recorded on both, not compared: each platform fills them from its own screen and clipboard when the note is added. Phases 11 to 13 check them by hand. |
 
 ### C3. Furigana
@@ -785,9 +824,9 @@ example `#565656` becomes `rgb(86, 86, 86)`) and normalizes whitespace, and the 
 ### C11. Audio (every term note)
 
 The check compares the `audio` field of every term note that both platforms have: T1 to T8, T6b,
-時雨, 鳥居, 千鳥, 順路, 記号, 學校, TG, TB, and AU1 to AU11. The notes before AU1 were added with the
-default audio settings, which try JapanesePod101, LanguagePod101, and Jisho.org, in this order, on
-both platforms.
+時雨, 鳥居, 千鳥, 順路, 記号, 學校, TG, TB, AU1 to AU11, P1, P2, F1, and F2. The notes before AU1, and
+P1, P2, F1, and F2, were added with the default audio settings, which try JapanesePod101,
+LanguagePod101, and Jisho.org, in this order, on both platforms.
 
 Desktop stores `[sound:yomitan_audio_<SHA-1 of the file>.<extension>]`, with the extension that the
 response's Content-Type gives (`.mp3` when it is not a known audio type). The plugin asks AnkiDroid
@@ -795,8 +834,23 @@ for the same name, but AnkiDroid inserts `_<digits>` before the extension, and g
 `.oga` where desktop writes `.ogg` (see "Media file names carry AnkiDroid's suffix" in "Deliberate
 differences" in `architecture.md`).
 
-- **C11.1** Each note's `audio` is empty on both, or the plugin's is `[sound:NAME]` and equals desktop's byte for byte once AnkiDroid's `_<digits>` before the extension is removed from NAME and an `.oga` extension is changed to `.ogg`. For a note whose audio comes from a remote source (every note but AU5, AU6, AU9, AU10, and AU11), the report's message for a mismatch names the capture date, because a source that has changed its file since the capture is the likely cause.
+- **C11.1** Each note's `audio` is empty on both, or the plugin's is `[sound:NAME]` and equals desktop's byte for byte once AnkiDroid's `_<digits>` before the extension is removed from NAME and an `.oga` extension is changed to `.ogg`. For a note whose audio comes from a remote source (every note but AU5, AU6, AU9, AU10, and AU11), the report's message for a mismatch names the capture date, because a source that has changed its file since the capture is the likely cause. For P1, P2, F1, and F2, that is their own capture date when the golden file records that they were captured on their own (see "Capturing only the steps after the golden file's last note" in `reference-capture.md`).
 - **C11.2** For each plugin `audio` that is `[sound:NAME]`, the file NAME, copied from AnkiDroid's media folder, has the SHA-1 that its name gives. Desktop's name holds the SHA-1 of the file desktop stored, so together with C11.1 this shows that the plugin stored the same bytes. A file that AnkiDroid does not have is MISSING.
+
+### C12. Pronunciation and form-of notes (P1, P2, F1, F2)
+
+P1, P2, F1, and F2 are added with all nine of R3's dictionaries enabled (6.38 to 6.43), so their
+pronunciation markers hold values from Wadoku Pitch Accent, AuditPronunciation, and wty-ja-en-ipa,
+and wherever wty-ja-en also has the word, their glossaries hold its definitions after Jitendex's (R4).
+C12.3 to C12.5 check, on both platforms, the values that the dictionaries' data gives, so a value that
+both platforms get wrong in the same way still fails. Each is the exact value of its field, except
+that `pitch-accents` is checked by the number of devoiced or nasal marks it draws.
+
+- **C12.1** Every field of each of the four notes is identical on both, with the exceptions that every term note has: `part-of-speech` is recorded (C2.8); `sentence-furigana` and `sentence-furigana-plain` are compared as C2.20 (or C4.5) says; the page-context markers are C2.21; the screenshot and clipboard fields are C2.23; the glossary fields are compared apart from the text of their `<style>` elements and their images (C2.10, C7); and `audio` is C11. A field missing from the plugin's note fails under C2.22, as for every term note. F2's `conjugation` is C12.2.
+- **C12.2** F2's `conjugation` is recorded on desktop and checked exactly on the plugin, as C2.9 does for T4, because the conjugation names are a deliberate difference. The expected value is the original's chains, as desktop's recorded value shows them, written under the plugin's names and changed only by the plugin's documented differences in `docs/deinflection.md` ("One conjugation chain per entry" and "A lemma's form-of chains are listed in a different order"). It is never taken from the plugin's own output: if the plugin's chains differ from it in any other way, the check fails, and the difference is a finding. Desktop records `<ul><li>causative « -た</li><li>past causative</li></ul>`, so the plugin's expected value is `<ul><li>-せる・させる « -た</li><li>past causative</li></ul>`. Neither documented difference changes it, since F2 has one chain of each kind.
+- **C12.3** P1's `pitch-accent-positions` is Wadoku's two positions for たくさん, `[3]` and then `[0]`, as an `<ol>`, and nothing from Wadoku's row for the reading さわやま. Its `pitch-accents` marks a devoiced mora (mora 2) in each of the two pitches, and its `phonetic-transcriptions` is wty-ja-en-ipa's one transcription, `[ta̠kɯ̟̊sã̠ɴ]`, with no tag.
+- **C12.4** P2's `pitch-accent-positions` is `[2]`, `[2]`, and `[0]`: Wadoku's pitch, and then AuditPronunciation's two (position 2, with mora 3 nasal, and the high-low string `LHHHH`, which is heiban). Its `pitch-accents` marks one nasal mora. Its `phonetic-transcriptions` is AuditPronunciation's transcription, tagged `AuditTag`, and then wty-ja-en-ipa's five, the last four tagged `Tōkyō`, `Nagoya`, `Ōsaka`, and `Kagoshima`. The pitch tags appear in no field, since the original's pitch templates print none.
+- **C12.5** F1's `conjugation` is `<ul><li>imperfective</li><li>irrealis stem</li></ul>`, its `pitch-accent-positions` is `[0]`, and its `phonetic-transcriptions` is wty-ja-en-ipa's `[ikɯ̟]` and `[jɯ̟kɯ̟]`, with no tags.
 
 ## R9. Known exceptions, and what the plan does not cover
 
@@ -804,9 +858,13 @@ Every field written by this feature should match desktop exactly, with these kno
 exceptions: the page-context markers that still resolve to empty (C2.21), the audio file name's
 AnkiDroid suffix and its `.oga` extension for Ogg (C11.1), the screenshot and clipboard fields
 (C2.23), the term boundaries of `sentence-furigana` (C2.20) and its plain sentence on a host older
-than SDK 0.8.0 (C4.5), `part-of-speech`, the conjugation names in `conjugation` (C2.9), glossary
+than SDK 0.8.0 (C4.5), `part-of-speech`, the conjugation names in `conjugation` (C2.9, C12.2), glossary
 images (the plugin stores no dictionary media, C7.5), and the value spelling and whitespace of the
 CSS in the glossary's `<style>` elements (C7). Any other difference is a new finding.
+
+The pronunciation markers are compared with real pitch accent and IPA data, from Wadoku Pitch
+Accent and wty-ja-en-ipa (C12). No real dictionary available to this plan has nasal marks or
+tagged pitches, so those come from AuditPronunciation, a dictionary written for this plan (R3).
 
 The pinned dictionaries don't exercise these converter cases, so this plan does not check them:
 
