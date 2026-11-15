@@ -107,6 +107,10 @@ HEADWORD_HEIGHT = (28, 38)
 # The characters a headword is written in: kana, kanji (with 々 and 〆), and the long vowel mark.
 HEADWORD_TEXT = re.compile('^[ぁ-ヿ㐀-䶿一-鿿々〆]+$')
 LINK_PATTERN = re.compile(r'^(\S)\s+(Add|Added|Overwritten): (.+)$')
+# The plugin's progress messages while it adds a note (anki_progress_adding and
+# anki_progress_downloading_audio). A status read from the window can start with other text on the
+# same line, so the pattern is anchored at the end only.
+PROGRESS_PATTERN = re.compile(r'(Adding to deck .+|Downloading audio)…$')
 # The link colors of R7, as the plugin draws them (AnkiLinkStatus in
 # YomitanDictionaryPluginService.kt). A screen can show them lighter and less saturated, which
 # moves green close to gray, so a link's color is told by its hue, and gray by its lack of one:
@@ -167,12 +171,14 @@ class Device:
         # Reports something the tester should know. The run replaces it with its own warnings.
         self.warn = lambda message: print('WARNING: %s' % message)
         self.width, self.height = self.u2.window_size()
-        # Pixels per density-independent pixel, for sizes that do not depend on the screen.
-        self.density = self.width / self.u2.info['displaySizeDpX']
+        # Pixels per density-independent pixel, for sizes that do not depend on the screen. On
+        # Android 17, the first device info call to a newly started agent can fail with
+        # "ApplicationSharedMemory not initialized", and the next one succeeds.
+        self.density = self.width / self.agent(lambda: self.u2.info)['displaySizeDpX']
 
     def agent(self, call, *arguments, **keywords):
-        """Calls uiautomator2, once more if the connection to its agent on the device drops (the
-        agent then restarts)."""
+        """Calls uiautomator2, once more if the call fails (the connection to its agent on the
+        device dropped and the agent restarted, or the agent was not ready yet)."""
         try:
             return call(*arguments, **keywords)
         except (OSError, http.client.HTTPException, uiautomator2.exceptions.BaseException) as error:
@@ -254,7 +260,11 @@ class Device:
         return self.u2.shell(list(command)).output
 
     def foreground(self):
-        return self.agent(self.u2.app_current).get('package')
+        """The package of the app in front. Android's resumed activity is read first: on Android 17,
+        uiautomator2's app_current finds no focused window in the dumps it reads, and falls back to
+        the last task Android lists, which can be any app left in the background."""
+        package = self.resumed_package()
+        return package if package is not None else self.agent(self.u2.app_current).get('package')
 
     def resumed_package(self):
         """The package of the activity Android shows in front (its resumed activity), or None when
@@ -953,7 +963,7 @@ class Dokuen:
         counts = re.findall(r'onLookup completed\. Found (\d+) entr', log)
         return int(counts[-1]) if counts else None
 
-    def tap_link(self, entry, card_format, timeout=30.0):
+    def tap_link(self, entry, card_format, timeout=60.0):
         """Taps entry's link for card_format and waits up to timeout seconds for the result: the
         refreshed window or a message. Returns (popup, link text afterwards or None, status message
         or None)."""
@@ -962,8 +972,10 @@ class Dokuen:
         self.device.tap(link)
 
         def changed(popup):
-            # Dokuen shows "Loading definition..." while the plugin handles the tap.
-            if popup.status is not None and popup.status.startswith('Loading'):
+            # Until the plugin answers, Dokuen shows "Loading definition..." or the plugin's
+            # progress message.
+            if popup.status is not None and (popup.status.startswith('Loading')
+                                             or PROGRESS_PATTERN.search(popup.status)):
                 return False
             return popup.status is not None or any(
                 LINK_PATTERN.match(node.text) and LINK_PATTERN.match(node.text).group(3) == card_format
@@ -1150,25 +1162,26 @@ class Dashboard:
             self.cached_texts = None
         self.tab = tab
 
-    def clear_of_button(self, node):
+    def clear_of_button(self, node, point=None):
         """A point to tap for node that Dokuen's floating button does not cover, since the button
-        floats over the dashboard and takes any tap that lands on it. That is node's center when the
-        button is elsewhere. Otherwise it is a point of the smallest clickable node around node, nearest
-        the center (a tab that is not open takes taps across its half of the tab row, which is much
-        wider than the button)."""
+        floats over the dashboard and takes any tap that lands on it. That is point (node's center
+        if None) when the button is elsewhere. Otherwise it is a point of the smallest clickable node
+        around node, on the same row and nearest point (a tab that is not open takes taps across its
+        half of the tab row, which is much wider than the button)."""
+        point = point or node.center
         nodes = self.device.nodes()
         button = self.run.dokuen.floating_button(nodes)
         if button is None:
-            return node.center
+            return point
         # A margin around the button, as taps near its edge may still reach it.
         margin = int(8 * self.device.density)
 
         def covered(x, y):
             return (button.left - margin <= x <= button.right + margin
                     and button.top - margin <= y <= button.bottom + margin)
-        x, y = node.center
+        x, y = point
         if not covered(x, y):
-            return node.center
+            return point
         areas = [area for area in self.mine(nodes) if area.clickable and area.contains(node)]
         area = min(areas, key=lambda area: area.width * area.height) if areas else node
         step = max(1, int(8 * self.device.density))
@@ -1176,7 +1189,7 @@ class Dashboard:
             for candidate in (x - offset, x + offset):
                 if area.left < candidate < area.right and not covered(candidate, y):
                     return (candidate, y)
-        raise StepFailed('The floating button covers every tappable point of the %r tab' % (node.text or node.desc))
+        raise StepFailed('The floating button covers every tappable point of %r' % (node.text or node.desc))
 
     def changed(self):
         self.cached_texts = None
@@ -1339,7 +1352,7 @@ class Dashboard:
     def menu_after_tap(self, node):
         """Taps node, which opens a menu, and returns the menu's items, top to bottom."""
         before = {(other.text, other.bounds) for other in self.device.nodes()}
-        self.device.tap(node)
+        self.device.tap(self.clear_of_button(node))
         time.sleep(0.8)
 
         def items(nodes):
@@ -1363,7 +1376,8 @@ class Dashboard:
         if item is None:
             self.device.press('back')
             raise StepFailed('The %s menu has no %s; it offers %s' % (label, option, [node.text for node in items]))
-        self.device.tap(item)
+        # A menu that opens upward can put its item under the floating button.
+        self.device.tap(self.clear_of_button(item))
         time.sleep(0.8)
         value = self.field(label, index).text
         if value != option:
@@ -1416,7 +1430,7 @@ class Dashboard:
         for _ in range(3):
             node = self.field_node(label, index, match)
             # Left of center: a field's right end holds its Insert marker button.
-            self.device.tap((node.left + min(150, node.width // 3), node.center[1]))
+            self.device.tap(self.clear_of_button(node, (node.left + min(150, node.width // 3), node.center[1])))
             time.sleep(0.6)
             node = self.device.wait(focused, 3)
             if node is not None:
@@ -1632,7 +1646,7 @@ class Dashboard:
         if item is None:
             self.device.press('back')
             raise StepFailed('The Overwrite menu of %s has no %s' % (field, mode))
-        self.device.tap(item)
+        self.device.tap(self.clear_of_button(item))
         time.sleep(0.6)
 
     def overwrite_options(self, field):
@@ -2436,6 +2450,7 @@ class Run:
             self.pro = observed
             print('    (Dokuen Pro is %s on this device)' % ('active' if observed else 'not active'))
         elif self.pro != observed:
+            self.note('this add showed the message %r, which does not match --pro' % status)
             self.warn_once('--pro says Dokuen Pro is %s, but an add shows that it is %s' % (
                 'active' if self.pro else 'not active', 'active' if observed else 'not active'))
 

@@ -3,14 +3,17 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
+import types
 import unittest
 import unittest.mock
 import zipfile
 
 sys.path.insert(0, os.path.dirname(__file__))
 import anki_test_plan as plan
+import anki_test_plan_android as android
 
 
 class AuditPronunciationTest(unittest.TestCase):
@@ -262,6 +265,73 @@ class PronunciationNotesTest(unittest.TestCase):
     def test_an_appended_golden_file_names_both_dates(self):
         merged = plan.append_reference(GOLDEN, NEW, '26.9.8.0', '2026-11-20')
         self.assertEqual(plan.capture_dates(merged), {'captured': '2026-10-21', 'appended': '2026-11-20'})
+
+
+class RunnerProgressTest(unittest.TestCase):
+    """The Android runner waits while the dictionary window shows the plugin's progress messages."""
+
+    @staticmethod
+    def plugin_string(name):
+        path = os.path.join(os.path.dirname(__file__), '..', 'app', 'src', 'main', 'res', 'values', 'strings.xml')
+        with open(path, encoding='utf-8') as file:
+            text = file.read()
+        return re.search(r'<string name="%s">(.*?)</string>' % name, text).group(1)
+
+    def test_matches_the_plugins_progress_messages(self):
+        adding = self.plugin_string('anki_progress_adding').replace('%1$s', 'AuditTest::Sub')
+        downloading = self.plugin_string('anki_progress_downloading_audio')
+        for status in (adding, downloading, 'to put on top of ' + downloading):
+            self.assertTrue(android.PROGRESS_PATTERN.search(status), status)
+
+    def test_does_not_match_a_final_message(self):
+        for name in ('anki_note_added_audio_unreachable', 'anki_note_added_images_denied', 'anki_note_already_exists'):
+            self.assertIsNone(android.PROGRESS_PATTERN.search(self.plugin_string(name)), name)
+
+
+class ClearOfButtonTest(unittest.TestCase):
+    """Taps on the plugin's dashboard avoid Dokuen's floating button."""
+
+    def dashboard(self, button, field):
+        nodes = [button, field]
+        stub = types.SimpleNamespace(
+            device=types.SimpleNamespace(nodes=lambda: nodes, density=2.625),
+            run=types.SimpleNamespace(dokuen=types.SimpleNamespace(floating_button=lambda nodes: button)),
+            mine=lambda nodes: [field])
+        return stub
+
+    @staticmethod
+    def node(bounds, **flags):
+        attributes = {'bounds': '[%d,%d][%d,%d]' % bounds}
+        attributes.update({flag: 'true' for flag, on in flags.items() if on})
+        return android.Node(attributes)
+
+    def test_moves_a_field_tap_off_the_button_along_its_row(self):
+        # The Card tags field and the floating button where a run on a Pixel 6 found them.
+        field = self.node((107, 1049, 973, 1193), clickable=True)
+        button = self.node((222, 965, 378, 1121))
+        x, y = android.Dashboard.clear_of_button(self.dashboard(button, field), field, (257, 1121))
+        self.assertEqual(y, 1121)
+        self.assertTrue(field.left < x < field.right)
+        margin = int(8 * 2.625)
+        self.assertFalse(button.left - margin <= x <= button.right + margin)
+
+    def test_moves_a_menu_item_tap_off_the_button_within_its_row(self):
+        # The Source 1 menu, opened upward, with its (Commons) Lingua Libre item under the button,
+        # as on a Pixel 6.
+        row = self.node((106, 970, 596, 1096), clickable=True)
+        item = self.node((138, 1007, 540, 1060))
+        button = self.node((196, 938, 406, 1148))
+        x, y = android.Dashboard.clear_of_button(self.dashboard(button, row), item)
+        self.assertEqual(y, item.center[1])
+        self.assertTrue(row.left < x < row.right)
+        margin = int(8 * 2.625)
+        self.assertFalse(button.left - margin <= x <= button.right + margin)
+
+    def test_keeps_a_point_the_button_does_not_cover(self):
+        field = self.node((107, 1049, 973, 1193), clickable=True)
+        button = self.node((222, 300, 378, 456))
+        self.assertEqual(android.Dashboard.clear_of_button(self.dashboard(button, field), field, (257, 1121)),
+                         (257, 1121))
 
 
 if __name__ == '__main__':
