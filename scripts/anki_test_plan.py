@@ -158,7 +158,10 @@ def host_description(version):
     return 'SDK %s' % version if parse_sdk_version(version) else 'older than SDK 0.7.0'
 # The test page (R5): every word the plan scans, each on a line of its own that ends with a
 # sentence terminator, so that both platforms cut the sentence at the line; then the paragraph T8
-# and K2 are scanned from; then the words only Phases 7, 9, 10, 11, 12, and 13 scan.
+# and K2 are scanned from; then the words only Phases 7, 9, 10, 11, 12, and 13 scan. The paragraph
+# wraps on a phone's screen, and at the page's line spacing Dokuen's ML Kit OCR makes each wrapped
+# line a block of its own, which would cut T8's sentence at the line. Its tighter line spacing
+# keeps it one OCR block.
 PAGE_WORDS = ['食べる', '動き出す', 'お見舞い', '食べさせられた', '牛', '京都', '学習辞典', '時雨', '鳥居',
               '千鳥', '順路', '記号', '學校', '沢山', 'ありがとう', '行か', '書かせた']
 TEST_PARAGRAPH = '雨が降っていた。電車が動き出す前に座った。窓の外は暗かった。'
@@ -228,7 +231,7 @@ PAGE_HTML = ('<!DOCTYPE html>\n<html lang="ja" translate="no"><head><meta charse
              '<meta name="google" content="notranslate">\n'
              '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
              '<title>Anki test page</title></head>\n'
-             '<body style="font-size: 32px; line-height: 1.6; margin: 24px;">\n%s<hr>\n<p>%s</p>\n<hr>\n%s%s</body></html>\n' % (
+             '<body style="font-size: 32px; line-height: 1.6; margin: 24px;">\n%s<hr>\n<p style="line-height: 1.2;">%s</p>\n<hr>\n%s%s</body></html>\n' % (
                  ''.join('<p>%s。</p>\n' % word for word in PAGE_WORDS), TEST_PARAGRAPH,
                  ''.join('<p>%s。</p>\n' % word for word in LATER_WORDS), PAGE_SCRIPT))
 OVERWRITE_WORD = '椅子'

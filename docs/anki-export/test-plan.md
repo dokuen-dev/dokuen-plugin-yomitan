@@ -550,7 +550,11 @@ break, so a word scanned from its own line has that line as its sentence (`{sent
 `食べる。`), and only the middle sentence of the paragraph may appear in T8's `{sentence}` and cloze
 markers. On the plugin the sentence is cut from the OCR block the host sends as context. The host
 sends the whole block whenever the selection is contiguous and lies entirely within one block,
-however short the selection is. The paragraph is one block, because it is ordinary running text.
+however short the selection is. The paragraph wraps on a phone's screen, and at the line spacing
+of the rest of the page, Dokuen's ML Kit OCR engine makes each of its lines a block of its own.
+T8's block would then start at `動き出す`, and `電車が` would be missing from its `{sentence}` and
+`{cloze-prefix}`. The page therefore sets the paragraph's lines closer together (a line height of
+1.2), at which ML Kit reads the whole paragraph as one block.
 
 The plugin's steps select the whole word rather than tapping one character, so that the lookup and
 `{search-query}` are the same whether the host looks up only the selected text or reads on from
