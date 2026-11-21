@@ -1453,6 +1453,7 @@ class CssProcessor {
         var listMarker: String? = null
         val blockType = 0
         var hoverText: String? = null
+        var marginLeft: String? = null
         var marginRight: String? = null
         var content: String? = null
 
@@ -1489,6 +1490,10 @@ class CssProcessor {
                     hoverText = value
                 }
 
+                "margin-left" -> {
+                    marginLeft = value
+                }
+
                 "margin-right" -> {
                     marginRight = value
                 }
@@ -1510,6 +1515,7 @@ class CssProcessor {
             listMarker = listMarker,
             blockType = blockType,
             hoverText = hoverText,
+            marginLeft = marginLeft,
             marginRight = marginRight,
             content = content
         )

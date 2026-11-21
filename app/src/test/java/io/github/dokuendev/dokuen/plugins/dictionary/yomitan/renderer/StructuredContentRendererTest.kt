@@ -3027,4 +3027,153 @@ class StructuredContentRendererTest {
         // The output table should format with the ◇ symbol resolved
         assertEquals("| ◇ |\n", spanGenerator.build().text)
     }
+
+    // -- Tag badges with native tags --
+
+    private val badgeCss = """
+        span[data-sc-class="tag"] {
+            background-color: #565656;
+            color: #FFFFFF;
+        }
+    """.trimIndent()
+
+    /** Renders "a", a tag badge with [badgeContent] (no content when null), and "b". */
+    private fun renderBadge(spanGenerator: SpanGenerator, css: String, badgeContent: String?) =
+        StructuredContentRenderer(CssProcessor(), spanGenerator).let { renderer ->
+            renderer.cssRules = CssProcessor().parseCss(css)
+            renderer.render(
+                buildJsonArray {
+                    add("a")
+                    addJsonObject {
+                        put("tag", "span")
+                        putJsonObject("data") { put("class", "tag") }
+                        badgeContent?.let { put("content", it) }
+                    }
+                    add("b")
+                },
+                "test-dictionary"
+            )
+            spanGenerator.build()
+        }
+
+    @Test
+    fun `a native tag badge with a background is a tag span without padding`() {
+        val styledText = renderBadge(SpanGenerator(nativeTags = true), badgeCss, "adj")
+
+        assertEquals("aadjb", styledText.text)
+        val tag = styledText.tagSpans!!.single()
+        assertEquals(listOf(1, 4, 0xFF565656.toInt(), false), listOf(tag.startIndex, tag.endIndex, tag.color, tag.outlined))
+        assertTrue(styledText.styledSpans.orEmpty().all { it.style.textBackgroundColor == 0 })
+    }
+
+    @Test
+    fun `a native tag badge without a background is rendered as before`() {
+        val styledText = renderBadge(SpanGenerator(nativeTags = true), "", "adj")
+
+        assertEquals("a adj b", styledText.text)
+        assertNull(styledText.tagSpans)
+    }
+
+    @Test
+    fun `a native empty tag badge adds no tag span`() {
+        val styledText = renderBadge(SpanGenerator(nativeTags = true), badgeCss, null)
+
+        assertEquals("ab", styledText.text)
+        assertNull(styledText.tagSpans)
+    }
+
+    @Test
+    fun `without native tags a tag badge is padded and highlighted`() {
+        val styledText = renderBadge(SpanGenerator(), badgeCss, "adj")
+
+        assertEquals("a adj b", styledText.text)
+        assertNull(styledText.tagSpans)
+        assertTrue(styledText.styledSpans!!.any { it.style.textBackgroundColor == 0xFF565656.toInt() })
+    }
+
+    @Test
+    fun `nested native tag badges emit only the outer tag span`() {
+        val generator = SpanGenerator(nativeTags = true)
+        val renderer = StructuredContentRenderer(CssProcessor(), generator).apply {
+            cssRules = CssProcessor().parseCss(badgeCss)
+        }
+        renderer.render(
+            buildJsonObject {
+                put("tag", "span")
+                putJsonObject("data") { put("class", "tag") }
+                putJsonArray("content") {
+                    add("outer ")
+                    addJsonObject {
+                        put("tag", "span")
+                        putJsonObject("data") { put("class", "tag") }
+                        put("content", "inner")
+                    }
+                }
+            },
+            "test-dictionary"
+        )
+        val styledText = generator.build()
+
+        assertEquals("outer inner", styledText.text)
+        val tag = styledText.tagSpans!!.single()
+        assertEquals(0 to 11, tag.startIndex to tag.endIndex)
+        assertTrue(styledText.styledSpans.orEmpty().all { it.style.textBackgroundColor == 0 })
+    }
+
+    @Test
+    fun `adjacent native tag badges without margin-right are separated by a space`() {
+        val generator = SpanGenerator(nativeTags = true)
+        val renderer = StructuredContentRenderer(CssProcessor(), generator).apply {
+            cssRules = CssProcessor().parseCss(badgeCss)
+        }
+        renderer.render(
+            buildJsonArray {
+                addJsonObject {
+                    put("tag", "span")
+                    putJsonObject("data") { put("class", "tag") }
+                    put("content", "noun")
+                }
+                addJsonObject {
+                    put("tag", "span")
+                    putJsonObject("data") { put("class", "tag") }
+                    put("content", "vt")
+                }
+            },
+            "test-dictionary"
+        )
+        val styledText = generator.build()
+
+        assertEquals("noun vt", styledText.text)
+        assertEquals(listOf(0 to 4, 5 to 7), styledText.tagSpans!!.map { it.startIndex to it.endIndex })
+    }
+
+    @Test
+    fun `a native tag badge with margin-left is separated from preceding text`() {
+        val css = """
+            span[data-sc-class="tag"] {
+                background-color: orange;
+                color: black;
+                margin-left: 0.5em;
+            }
+        """.trimIndent()
+        val styledText = renderBadge(SpanGenerator(nativeTags = true), css, "wasei")
+
+        assertEquals("a waseib", styledText.text)
+        val tag = styledText.tagSpans!!.single()
+        assertEquals(2 to 7, tag.startIndex to tag.endIndex)
+    }
+
+    @Test
+    fun `a native tag badge with only a background emits no styled span`() {
+        val css = """
+            span[data-sc-class="tag"] {
+                background-color: #565656;
+            }
+        """.trimIndent()
+        val styledText = renderBadge(SpanGenerator(nativeTags = true), css, "adj")
+
+        assertEquals("aadjb", styledText.text)
+        assertEquals(1, styledText.tagSpans!!.size)
+        assertNull(styledText.styledSpans)
+    }
 }

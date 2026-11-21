@@ -98,6 +98,14 @@ class SpanGenerator(val nativeTags: Boolean = false) {
     }
 
     /**
+     * Checks if the accumulated text ends with a whitespace character.
+     */
+    fun endsWithWhitespace(): Boolean {
+        if (textBuilder.isEmpty()) return false
+        return textBuilder[textBuilder.length - 1].isWhitespace()
+    }
+
+    /**
      * Returns the index of the last non-newline character (plus one).
      * This is useful for capturing an endIndex that excludes trailing newlines.
      */

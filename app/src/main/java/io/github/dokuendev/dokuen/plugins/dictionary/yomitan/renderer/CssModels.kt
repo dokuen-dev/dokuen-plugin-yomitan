@@ -142,6 +142,7 @@ data class ResolvedStyle(
     val listMarker: String? = null,
     val blockType: Int = 0,
     val hoverText: String? = null,
+    val marginLeft: String? = null,
     val marginRight: String? = null,
     val content: String? = null
 )

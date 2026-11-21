@@ -52,6 +52,8 @@ class StructuredContentRenderer(
      */
     private var currentListMarker: String? = null
     private var pendingMarginSpace = false
+    private var insideNativeTagBadge = false
+    private var lastNativeTagBadgeEnd = -1
     private val parentStack = mutableListOf<ElementContext>()
 
     /**
@@ -269,7 +271,7 @@ class StructuredContentRenderer(
         }
 
         // Track start position for potential span creation
-        val startIndex = spanGenerator.getCurrentIndex()
+        var startIndex = spanGenerator.getCurrentIndex()
 
         // Extract data attributes (arbitrary key-value metadata)
         val dataAttributes = extractDataAttributes(element)
@@ -363,10 +365,12 @@ class StructuredContentRenderer(
                         dataAttributes["data-sc-class"] == "badge" ||
                         dataAttributes["data-class"] == "badge"
                 )
-
-        if (isTagBadge) {
-            spanGenerator.appendText(" ")
-        }
+        // When the host draws tags, a badge with a background is a tag span over its text, with
+        // no padding spaces and no highlight. Any other badge is padded and highlighted.
+        val isNativeTagBadge = isTagBadge && spanGenerator.nativeTags && resolvedStyle.backgroundColor != 0
+        // Tag spans must not overlap, so a badge nested inside another native tag badge keeps
+        // native styling (no padding or highlight) without emitting a second tag span.
+        val emitsTagSpan = isNativeTagBadge && !insideNativeTagBadge
 
         val beforeStyle = cssProcessor.resolvePseudoElementStyles(
             pseudoType = "before",
@@ -377,16 +381,6 @@ class StructuredContentRenderer(
             cssRules = cssRules,
             parentStack = parentStack
         )
-        beforeStyle?.content?.let { appendText(it) }
-
-        // Render child content
-        val content = element["content"]
-        if (content != null) {
-            parentStack.add(ElementContext(tag, dataAttributes, classes))
-            render(content, dictionary, effectiveLanguage, resolvedStyle)
-            parentStack.removeAt(parentStack.size - 1)
-        }
-
         val afterStyle = cssProcessor.resolvePseudoElementStyles(
             pseudoType = "after",
             tag = tag,
@@ -396,9 +390,41 @@ class StructuredContentRenderer(
             cssRules = cssRules,
             parentStack = parentStack
         )
+        val content = element["content"]
+
+        if (isTagBadge && !isNativeTagBadge) {
+            spanGenerator.appendText(" ")
+        } else if (emitsTagSpan && (content != null || !beforeStyle?.content.isNullOrEmpty() || !afterStyle?.content.isNullOrEmpty())) {
+            val currentIndex = spanGenerator.getCurrentIndex()
+            val touchesPreviousBadge = lastNativeTagBadgeEnd == currentIndex
+            val needsLeftMarginSpace = isPositiveMargin(resolvedStyle.marginLeft) &&
+                currentIndex > 0 &&
+                !spanGenerator.endsWithWhitespace()
+            if (touchesPreviousBadge || needsLeftMarginSpace) {
+                spanGenerator.appendText(" ")
+                startIndex = spanGenerator.getCurrentIndex()
+            }
+        }
+
+        val wasInsideNativeTagBadge = insideNativeTagBadge
+        if (isNativeTagBadge) {
+            insideNativeTagBadge = true
+        }
+
+        beforeStyle?.content?.let { appendText(it) }
+
+        // Render child content
+        if (content != null) {
+            parentStack.add(ElementContext(tag, dataAttributes, classes))
+            render(content, dictionary, effectiveLanguage, resolvedStyle)
+            parentStack.removeAt(parentStack.size - 1)
+        }
+
         afterStyle?.content?.let { appendText(it) }
 
-        if (isTagBadge) {
+        insideNativeTagBadge = wasInsideNativeTagBadge
+
+        if (isTagBadge && !isNativeTagBadge) {
             spanGenerator.appendText(" ")
         }
         if (!isBlockLevel && isPositiveMargin(resolvedStyle.marginRight)) {
@@ -424,10 +450,12 @@ class StructuredContentRenderer(
 
         if (shouldCreateSpans) {
             // Create StyledSpan for inline styling (if any non-default styles are present)
-            if (hasNonDefaultInlineStyles(resolvedStyle) || titleValue != null) {
+            if (hasNonDefaultInlineStyles(resolvedStyle, includeBackground = !isNativeTagBadge) || titleValue != null) {
                 // For inline elements (non-block-level), background-color should become textBackgroundColor
                 // For block elements, it stays as backgroundColor in the BlockSpan
-                val textBgColor = if (!isBlockLevel && resolvedStyle.backgroundColor != 0) {
+                val textBgColor = if (isNativeTagBadge) {
+                    0
+                } else if (!isBlockLevel && resolvedStyle.backgroundColor != 0) {
                     resolvedStyle.backgroundColor
                 } else {
                     resolvedStyle.textBackgroundColor
@@ -444,6 +472,11 @@ class StructuredContentRenderer(
                 )
 
                 spanGenerator.addStyledSpan(startIndex, endIndex, inlineStyle)
+            }
+
+            if (emitsTagSpan && startIndex < endIndex) {
+                spanGenerator.addTagSpan(startIndex, endIndex, resolvedStyle.backgroundColor, outlined = false)
+                lastNativeTagBadgeEnd = endIndex
             }
 
             // Create BlockSpan for block-level elements
@@ -480,13 +513,12 @@ class StructuredContentRenderer(
      * @param style The resolved style to check
      * @return true if any inline style property differs from defaults
      */
-    private fun hasNonDefaultInlineStyles(style: ResolvedStyle): Boolean {
+    private fun hasNonDefaultInlineStyles(style: ResolvedStyle, includeBackground: Boolean = true): Boolean {
         return style.bold ||
                 style.italic ||
                 style.fontSize != 1.0f ||
                 style.foregroundColor != 0 ||
-                style.textBackgroundColor != 0 ||
-                style.backgroundColor != 0 ||  // Check background color too (for inline elements)
+                (includeBackground && (style.textBackgroundColor != 0 || style.backgroundColor != 0)) ||
                 style.hoverText != null
     }
 
