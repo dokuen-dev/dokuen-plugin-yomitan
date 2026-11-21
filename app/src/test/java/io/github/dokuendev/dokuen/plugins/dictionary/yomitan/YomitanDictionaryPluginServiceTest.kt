@@ -1285,4 +1285,36 @@ class YomitanDictionaryPluginServiceTest {
             decorated.displayFlags
         )
     }
+
+    @Test
+    fun `merging entries shifts the tag spans of later entries`() {
+        val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
+        val first = DictionaryEntry(
+            headword = "a",
+            body = io.github.dokuendev.dokuenreader.dictionary.StyledText(
+                "noun",
+                tagSpans = arrayOf(io.github.dokuendev.dokuenreader.dictionary.TagSpan(0, 4, 0xFF565656.toInt()))
+            )
+        )
+        val second = DictionaryEntry(
+            headword = "a",
+            body = io.github.dokuendev.dokuenreader.dictionary.StyledText(
+                "verb",
+                tagSpans = arrayOf(
+                    io.github.dokuendev.dokuenreader.dictionary.TagSpan(0, 4, 0xFF5CB85C.toInt(), outlined = true)
+                )
+            )
+        )
+
+        val merged = service.mergeDictionaryEntries("a", null, null, listOf(first, second))
+
+        val text = merged.body.text
+        val tags = merged.body.tagSpans!!
+        assertEquals(2, tags.size)
+        assertEquals("noun", text.substring(tags[0].startIndex, tags[0].endIndex))
+        assertEquals("verb", text.substring(tags[1].startIndex, tags[1].endIndex))
+        assertEquals(text.indexOf("verb"), tags[1].startIndex)
+        assertEquals(0xFF5CB85C.toInt(), tags[1].color)
+        assertTrue(tags[1].outlined)
+    }
 }

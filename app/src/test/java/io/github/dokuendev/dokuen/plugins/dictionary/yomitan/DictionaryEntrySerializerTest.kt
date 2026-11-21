@@ -7,6 +7,7 @@ import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan
 import io.github.dokuendev.dokuenreader.dictionary.RubySpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledSpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
+import io.github.dokuendev.dokuenreader.dictionary.TagSpan
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -845,5 +846,38 @@ class DictionaryEntrySerializerTest {
         val restored = DictionaryEntrySerializer.fromJson(DictionaryEntrySerializer.toJson(listOf(entry)))
 
         assertNull(restored.single().body.pitchAccentSpans)
+    }
+
+    @Test
+    fun testTagSpansRoundTrip() {
+        val entry = DictionaryEntry(
+            headword = "a",
+            body = StyledText(
+                text = "freq12 noun",
+                tagSpans = arrayOf(
+                    TagSpan(0, 4, 0xFF5CB85C.toInt(), outlined = false),
+                    TagSpan(4, 6, 0xFF5CB85C.toInt(), outlined = true),
+                    TagSpan(7, 11)
+                )
+            )
+        )
+
+        val restored = DictionaryEntrySerializer.fromJson(DictionaryEntrySerializer.toJson(listOf(entry)))
+
+        val spans = restored.single().body.tagSpans!!
+        assertEquals(3, spans.size)
+        assertEquals(listOf(0, 4, 7), spans.map { it.startIndex })
+        assertEquals(listOf(4, 6, 11), spans.map { it.endIndex })
+        assertEquals(listOf(0xFF5CB85C.toInt(), 0xFF5CB85C.toInt(), 0), spans.map { it.color })
+        assertEquals(listOf(false, true, false), spans.map { it.outlined })
+    }
+
+    @Test
+    fun testNoTagSpansStayNull() {
+        val entry = DictionaryEntry(headword = "a", body = StyledText(text = "a"))
+
+        val restored = DictionaryEntrySerializer.fromJson(DictionaryEntrySerializer.toJson(listOf(entry)))
+
+        assertNull(restored.single().body.tagSpans)
     }
 }

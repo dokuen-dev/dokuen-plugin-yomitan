@@ -2,8 +2,10 @@ package io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer
 
 import io.github.dokuendev.dokuenreader.dictionary.InlineStyle
 import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan
+import io.github.dokuendev.dokuenreader.dictionary.TagSpan
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -1657,5 +1659,75 @@ class SpanGeneratorTest {
         assertEquals("LHH", moved.pitchPattern)
         assertArrayEquals(intArrayOf(1), moved.nasalMorae)
         assertArrayEquals(intArrayOf(0), moved.devoicedMorae)
+    }
+
+    @Test
+    fun `build puts tag spans in the styled text sorted by start`() {
+        val generator = SpanGenerator()
+        generator.appendText("noun freq12")
+        generator.addTagSpan(9, 11, 0xFF5CB85C.toInt(), outlined = true)
+        generator.addTagSpan(0, 4, 0xFF565656.toInt(), outlined = false)
+        generator.addTagSpan(5, 9, 0xFF5CB85C.toInt(), outlined = false)
+
+        val tags = generator.build().tagSpans!!
+
+        assertEquals(listOf(0, 5, 9), tags.map { it.startIndex })
+        assertEquals(listOf(4, 9, 11), tags.map { it.endIndex })
+        assertEquals(listOf(0xFF565656.toInt(), 0xFF5CB85C.toInt(), 0xFF5CB85C.toInt()), tags.map { it.color })
+        assertEquals(listOf(false, false, true), tags.map { it.outlined })
+    }
+
+    @Test
+    fun `build has null tagSpans when none were added`() {
+        val generator = SpanGenerator()
+        generator.appendText("noun")
+
+        assertNull(generator.build().tagSpans)
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun `build rejects a tag span past the end of the text`() {
+        val generator = SpanGenerator()
+        generator.appendText("noun")
+        generator.addTagSpan(0, 5, 0, outlined = false)
+
+        generator.build()
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun `build rejects an empty tag span`() {
+        val generator = SpanGenerator()
+        generator.appendText("noun")
+        generator.addTagSpan(2, 2, 0, outlined = false)
+
+        generator.build()
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun `build rejects overlapping tag spans`() {
+        val generator = SpanGenerator()
+        generator.appendText("abcdef")
+        generator.addTagSpan(0, 4, 0, outlined = false)
+        generator.addTagSpan(3, 6, 0, outlined = false)
+
+        generator.build()
+    }
+
+    @Test
+    fun `nativeTags defaults to false`() {
+        assertFalse(SpanGenerator().nativeTags)
+        assertTrue(SpanGenerator(nativeTags = true).nativeTags)
+    }
+
+    @Test
+    fun `shiftedBy moves a tag span and keeps its color and style`() {
+        val span = TagSpan(2, 5, 0xFF5CB85C.toInt(), outlined = true)
+
+        val moved = span.shiftedBy(10)
+
+        assertEquals(12, moved.startIndex)
+        assertEquals(15, moved.endIndex)
+        assertEquals(0xFF5CB85C.toInt(), moved.color)
+        assertTrue(moved.outlined)
     }
 }

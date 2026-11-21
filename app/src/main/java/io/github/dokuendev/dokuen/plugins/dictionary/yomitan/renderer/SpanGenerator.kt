@@ -6,6 +6,7 @@ import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan
 import io.github.dokuendev.dokuenreader.dictionary.RubySpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledSpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
+import io.github.dokuendev.dokuenreader.dictionary.TagSpan
 
 /**
  * SpanGenerator tracks text accumulation and creates span annotations.
@@ -13,10 +14,14 @@ import io.github.dokuendev.dokuenreader.dictionary.StyledText
  * This class is responsible for:
  * - Maintaining a StringBuilder for accumulated text
  * - Tracking the current character index
- * - Creating StyledSpan, BlockSpan, RubySpan, and PitchAccentSpan with correct ranges
+ * - Creating StyledSpan, BlockSpan, RubySpan, PitchAccentSpan, and TagSpan with correct ranges
  * - Validating span indices
+ *
+ * @property nativeTags True when the host draws tag spans (SDK 0.11.0 or newer). The renderers
+ *   then mark tags with [addTagSpan], and otherwise they draw tags as highlighted text padded
+ *   with spaces.
  */
-class SpanGenerator {
+class SpanGenerator(val nativeTags: Boolean = false) {
     /**
      * StringBuilder for accumulating text content.
      */
@@ -41,6 +46,11 @@ class SpanGenerator {
      * Mutable list for pitch accent annotations.
      */
     private val pitchAccentSpans = mutableListOf<PitchAccentSpan>()
+
+    /**
+     * Mutable list for tag boxes.
+     */
+    private val tagSpans = mutableListOf<TagSpan>()
 
     /**
      * Appends text to the accumulated content.
@@ -195,6 +205,21 @@ class SpanGenerator {
     }
 
     /**
+     * Creates a TagSpan, which the host draws as a rounded box behind the text.
+     *
+     * Two tag spans where one's [endIndex] equals the other's [startIndex] are drawn as one
+     * joined box. Tag spans must not overlap.
+     *
+     * @param startIndex The starting character index (inclusive), 0-based
+     * @param endIndex The ending character index (exclusive), 0-based
+     * @param color The ARGB fill of a filled tag, or border of an outlined one (0 for the host's default)
+     * @param outlined True for a border with no fill, false for a filled box
+     */
+    fun addTagSpan(startIndex: Int, endIndex: Int, color: Int, outlined: Boolean) {
+        tagSpans.add(TagSpan(startIndex, endIndex, color, outlined))
+    }
+
+    /**
      * Builds the final StyledText with validation.
      *
      * This method constructs the final StyledText object containing the
@@ -205,7 +230,8 @@ class SpanGenerator {
      * Validation Rules:
      * - All span startIndex >= 0
      * - All span endIndex <= text.length
-     * - All span startIndex <= endIndex (pitch accent spans need startIndex < endIndex)
+     * - All span startIndex <= endIndex (pitch accent and tag spans need startIndex < endIndex)
+     * - Tag spans do not overlap (touching spans where one's endIndex equals the next's startIndex are allowed)
      * - Pitch accent spans have at least one mora, every mora length is positive, and the
      *   mora lengths add up to the span length
      * - Pitch accent patterns contain only H and L, and have a length of the mora count plus one
@@ -299,6 +325,29 @@ class SpanGenerator {
             }
         }
 
+        // Validate TagSpans. The host drops any tag span that fails these checks.
+        tagSpans.forEachIndexed { index, span ->
+            if (span.startIndex < 0) {
+                errors.add("TagSpan[$index] has negative startIndex: ${span.startIndex}")
+            }
+            if (span.endIndex > textLength) {
+                errors.add("TagSpan[$index] endIndex ${span.endIndex} exceeds text length $textLength")
+            }
+            if (span.startIndex >= span.endIndex) {
+                errors.add("TagSpan[$index] has startIndex ${span.startIndex} >= endIndex ${span.endIndex}")
+            }
+        }
+        val sortedTagSpans = tagSpans.sortedBy { it.startIndex }
+        for (i in 1 until sortedTagSpans.size) {
+            val prev = sortedTagSpans[i - 1]
+            val curr = sortedTagSpans[i]
+            if (prev.endIndex > curr.startIndex) {
+                errors.add(
+                    "TagSpan [${prev.startIndex}, ${prev.endIndex}) overlaps TagSpan [${curr.startIndex}, ${curr.endIndex})"
+                )
+            }
+        }
+
         // If there are validation errors, throw exception with diagnostic information
         if (errors.isNotEmpty()) {
             val errorMessage = buildString {
@@ -308,7 +357,7 @@ class SpanGenerator {
                 errors.forEach { error ->
                     appendLine("  - $error")
                 }
-                appendLine("Total spans: ${blockSpans.size} block, ${styledSpans.size} styled, ${rubySpans.size} ruby, ${pitchAccentSpans.size} pitch accent")
+                appendLine("Total spans: ${blockSpans.size} block, ${styledSpans.size} styled, ${rubySpans.size} ruby, ${pitchAccentSpans.size} pitch accent, ${tagSpans.size} tag")
             }
             throw IllegalStateException(errorMessage)
         }
@@ -326,13 +375,15 @@ class SpanGenerator {
 
         val pitchAccentSpanArray =
             if (sortedPitchAccentSpans.isEmpty()) null else sortedPitchAccentSpans.toTypedArray()
+        val tagSpanArray = if (sortedTagSpans.isEmpty()) null else sortedTagSpans.toTypedArray()
 
         return StyledText(
             text = text,
             blockSpans = blockSpanArray,
             styledSpans = styledSpanArray,
             rubySpans = rubySpanArray,
-            pitchAccentSpans = pitchAccentSpanArray
+            pitchAccentSpans = pitchAccentSpanArray,
+            tagSpans = tagSpanArray
         )
     }
 }
@@ -343,3 +394,6 @@ class SpanGenerator {
  */
 fun PitchAccentSpan.shiftedBy(offset: Int): PitchAccentSpan =
     PitchAccentSpan(startIndex + offset, endIndex + offset, moraLengths, pitchPattern, nasalMorae, devoicedMorae)
+
+/** Returns a copy of this span moved by [offset] characters, with the same color and style. */
+fun TagSpan.shiftedBy(offset: Int): TagSpan = TagSpan(startIndex + offset, endIndex + offset, color, outlined)

@@ -8,6 +8,7 @@ import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan
 import io.github.dokuendev.dokuenreader.dictionary.RubySpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledSpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
+import io.github.dokuendev.dokuenreader.dictionary.TagSpan
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -97,6 +98,23 @@ object DictionaryEntrySerializer {
             json.put("pitchAccentSpans", spansJson)
         }
 
+        styledText.tagSpans?.let { spans ->
+            val spansJson = JSONArray()
+            for (span in spans) {
+                spansJson.put(tagSpanToJson(span))
+            }
+            json.put("tagSpans", spansJson)
+        }
+
+        return json
+    }
+
+    private fun tagSpanToJson(span: TagSpan): JSONObject {
+        val json = JSONObject()
+        json.put("startIndex", span.startIndex)
+        json.put("endIndex", span.endIndex)
+        json.put("color", span.color)
+        json.put("outlined", span.outlined)
         return json
     }
 
@@ -254,12 +272,32 @@ object DictionaryEntrySerializer {
         } else {
             null
         }
+        val tagSpans = if (json.has("tagSpans")) {
+            val spansJson = json.getJSONArray("tagSpans")
+            val list = mutableListOf<TagSpan>()
+            for (i in 0 until spansJson.length()) {
+                list.add(jsonToTagSpan(spansJson.getJSONObject(i)))
+            }
+            list.toTypedArray()
+        } else {
+            null
+        }
         return StyledText(
             text = text,
             blockSpans = blockSpans,
             styledSpans = styledSpans,
             rubySpans = rubySpans,
-            pitchAccentSpans = pitchAccentSpans
+            pitchAccentSpans = pitchAccentSpans,
+            tagSpans = tagSpans
+        )
+    }
+
+    private fun jsonToTagSpan(json: JSONObject): TagSpan {
+        return TagSpan(
+            startIndex = json.getInt("startIndex"),
+            endIndex = json.getInt("endIndex"),
+            color = json.optInt("color", 0),
+            outlined = json.optBoolean("outlined", false)
         )
     }
 

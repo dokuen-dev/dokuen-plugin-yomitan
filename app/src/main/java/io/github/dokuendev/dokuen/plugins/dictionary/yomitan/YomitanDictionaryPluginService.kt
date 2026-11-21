@@ -63,6 +63,7 @@ import io.github.dokuendev.dokuenreader.dictionary.PitchAccentSpan
 import io.github.dokuendev.dokuenreader.dictionary.RubySpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledSpan
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
+import io.github.dokuendev.dokuenreader.dictionary.TagSpan
 import io.github.dokuendev.dokuenreader.plugin.core.InitResult
 import io.github.dokuendev.dokuenreader.plugin.core.InitResultFactory
 import io.github.dokuendev.dokuenreader.plugin.core.PluginCapabilityKeys
@@ -644,7 +645,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         }
     }
 
-    private fun mergeDictionaryEntries(
+    internal fun mergeDictionaryEntries(
         headword: String,
         pronunciation: Array<RubySpan>?,
         headwordSpans: Array<HeadwordSpan>?,
@@ -658,6 +659,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         val rubySpans = mutableListOf<RubySpan>()
         val blockSpans = mutableListOf<BlockSpan>()
         val pitchAccentSpans = mutableListOf<PitchAccentSpan>()
+        val tagSpans = mutableListOf<TagSpan>()
 
         for ((index, entry) in entriesToMerge.withIndex()) {
             val startOffset = textBuilder.length
@@ -671,6 +673,9 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             }
             entry.body.pitchAccentSpans?.forEach { span ->
                 pitchAccentSpans.add(span.shiftedBy(startOffset))
+            }
+            entry.body.tagSpans?.forEach { span ->
+                tagSpans.add(span.shiftedBy(startOffset))
             }
             entry.body.blockSpans?.forEach { span ->
                 blockSpans.add(
@@ -695,6 +700,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
 
         val blockSpansArray = if (blockSpans.isEmpty()) null else blockSpans.toTypedArray()
         val pitchAccentSpansArray = if (pitchAccentSpans.isEmpty()) null else pitchAccentSpans.toTypedArray()
+        val tagSpansArray = if (tagSpans.isEmpty()) null else tagSpans.toTypedArray()
 
         val firstFlags = entriesToMerge.first().displayFlags
         val mergedDisplayFlags = if (entriesToMerge.all { it.displayFlags == firstFlags }) firstFlags else 0
@@ -708,7 +714,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 styledSpans = styledSpans.toTypedArray(),
                 rubySpans = rubySpans.toTypedArray(),
                 blockSpans = blockSpansArray,
-                pitchAccentSpans = pitchAccentSpansArray
+                pitchAccentSpans = pitchAccentSpansArray,
+                tagSpans = tagSpansArray
             ),
             displayFlags = mergedDisplayFlags
         )
