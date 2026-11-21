@@ -14,8 +14,12 @@ import kotlinx.serialization.json.jsonPrimitive
  *
  * Both TermEntryRenderer and KanjiEntryRenderer need to:
  * - Map tag categories to ARGB background colors
- * - Render a " text " badge as a styled span in a SpanGenerator
+ * - Render a badge in a SpanGenerator
  * - Build hover text for a DictionaryEntity tooltip
+ *
+ * When the host draws tags ([SpanGenerator.nativeTags]), a badge is its text with a TagSpan, which
+ * the host draws as a rounded box. Otherwise it is the text padded with spaces (" text ") and
+ * highlighted with a textBackgroundColor.
  *
  * This object centralizes those three pieces so neither renderer duplicates them.
  *
@@ -50,11 +54,12 @@ object TagRenderer {
     // @formatter:on
 
     /**
-     * Append a space-padded badge (" text ") to [spanGenerator] and register
-     * the corresponding [InlineStyle] span.
+     * Append a badge to [spanGenerator] and register the corresponding [InlineStyle] span.
      *
-     * The badge always uses white text (0xFFFFFFFF), bold, 0.8× font size, and
-     * the supplied [backgroundColor] as [InlineStyle.textBackgroundColor].
+     * The badge always uses white text (0xFFFFFFFF), bold, and 0.8× font size. With native
+     * tags, the text is appended as it is, with a filled tag span in [backgroundColor].
+     * Otherwise it is padded with spaces (" text "), with [backgroundColor] as its
+     * [InlineStyle.textBackgroundColor].
      *
      * @param text            The label to display inside the badge (unpadded)
      * @param backgroundColor ARGB background color, typically from [getCategoryColor]
@@ -67,8 +72,9 @@ object TagRenderer {
         hoverText: String?,
         spanGenerator: SpanGenerator
     ) {
+        val native = spanGenerator.nativeTags
         val start = spanGenerator.getCurrentIndex()
-        spanGenerator.appendText(" $text ")
+        spanGenerator.appendText(if (native) text else " $text ")
         val end = spanGenerator.getCurrentIndex()
 
         spanGenerator.addStyledSpan(
@@ -78,11 +84,14 @@ object TagRenderer {
                 italic = false,
                 fontSize = 0.8f,
                 foregroundColor = 0xFFFFFFFF.toInt(),
-                textBackgroundColor = backgroundColor,
+                textBackgroundColor = if (native) 0 else backgroundColor,
                 hoverText = hoverText,
                 linkUrl = null
             )
         )
+        if (native && start < end) {
+            spanGenerator.addTagSpan(start, end, backgroundColor, outlined = false)
+        }
     }
 
     /**
@@ -157,9 +166,9 @@ object TagRenderer {
     }
 
     /**
-     * Append a frequency dictionary-name badge (" DictName ") - a normal tag badge in the
-     * "frequency" category (solid green background, white text, space-padded), matching
-     * every other badge's convention. Yomitan's CSS uses a distinct green for frequency tags
+     * Append a frequency dictionary-name badge - a normal tag badge in the "frequency"
+     * category (solid green background, white text), matching every other badge's
+     * convention. Yomitan's CSS uses a distinct green for frequency tags
      * (`--tag-frequency-background-color`), never the dictionary-badge purple.
      *
      * @param dictionaryName The frequency dictionary name to display
@@ -170,21 +179,23 @@ object TagRenderer {
     }
 
     /**
-     * Append a frequency value badge (" values ") paired with a preceding
-     * [appendFrequencyBadge] label.
+     * Append a frequency value badge paired with a preceding [appendFrequencyBadge] label.
      *
      * Yomitan renders this as an outlined box (transparent background, colored border,
-     * normal text color) directly attached to the solid label box - there is no equivalent
-     * to "outlined box" or "attached boxes" in this renderer's span model, so this
-     * approximates it with a faint tint of the same frequency color (20% opacity) and the
-     * default theme text color, rather than the ": value" separator used previously.
+     * normal text color) directly attached to the solid label box. With native tags, the
+     * values are appended right after the label, with no padding, as an outlined tag span in
+     * the frequency color, so the host joins it to the label's box. Otherwise, the host cannot
+     * draw outlined or attached boxes, so this approximates it with " values " in a faint tint
+     * of the frequency color (20% opacity). The text has the default theme text color in both
+     * modes.
      *
      * @param values        The frequency value(s) to display (already comma-joined if multiple)
      * @param spanGenerator The accumulator to write into
      */
     fun appendFrequencyValueBadge(values: String, spanGenerator: SpanGenerator) {
+        val native = spanGenerator.nativeTags
         val start = spanGenerator.getCurrentIndex()
-        spanGenerator.appendText(" $values ")
+        spanGenerator.appendText(if (native) values else " $values ")
         val end = spanGenerator.getCurrentIndex()
 
         val frequencyColor = getCategoryColor("frequency")
@@ -197,10 +208,13 @@ object TagRenderer {
                 italic = false,
                 fontSize = 0.8f,
                 foregroundColor = 0, // default theme text color
-                textBackgroundColor = faintBackground,
+                textBackgroundColor = if (native) 0 else faintBackground,
                 hoverText = null,
                 linkUrl = null
             )
         )
+        if (native && start < end) {
+            spanGenerator.addTagSpan(start, end, frequencyColor, outlined = true)
+        }
     }
 }
