@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Definition entry render parity improvements:
+    - Tags (such as the dictionary name and part of speech) are now drawn as rounded boxes, and
+      frequencies are drawn as a label joined to an outlined value. Requires Dokuen plugin SDK
+      0.11.0 or newer. Older versions show tags as highlighted text.
+
 ## [1.6.0]
 
 ### Added

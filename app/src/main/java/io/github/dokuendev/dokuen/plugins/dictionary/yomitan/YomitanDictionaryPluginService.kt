@@ -179,6 +179,14 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
          */
         internal const val HOST_SDK_VERSION_PREF = "host_sdk_version"
 
+        /**
+         * Returns true when a host that reports [hostSdkVersion] draws tag spans, which it does
+         * from plugin SDK 0.11.0 on. A host that reports no version, or one that does not parse,
+         * is treated as older.
+         */
+        internal fun hostDrawsTags(hostSdkVersion: String?): Boolean =
+            SdkVersion.parse(hostSdkVersion)?.let { it >= SdkVersion(0, 11, 0) } == true
+
         /** How many lookups keep their action links tappable. */
         private const val ANKI_CACHE_CAPACITY = 10
 
@@ -422,7 +430,11 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 ?.let { it >= SdkVersion(0, 7, 0) } == true
 
             val cssProcessor = CssProcessor()
-            renderer = YomitanRenderer(db, cssProcessor)
+            renderer = YomitanRenderer(
+                db,
+                cssProcessor,
+                nativeTags = hostDrawsTags(config?.getString(PluginHostConfigKeys.HOST_SDK_VERSION))
+            )
 
             val prefs = applicationContext.getSharedPreferences("yomitan_prefs", MODE_PRIVATE)
             prefs.edit {
@@ -861,7 +873,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 styledSpans = newStyledSpans.toTypedArray(),
                 rubySpans = entry.body.rubySpans,
                 blockSpans = entry.body.blockSpans,
-                pitchAccentSpans = entry.body.pitchAccentSpans
+                pitchAccentSpans = entry.body.pitchAccentSpans,
+                tagSpans = entry.body.tagSpans
             ),
             displayFlags = entry.displayFlags
         )
@@ -1021,8 +1034,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
     /**
      * [entry] with each of its action links for [ref] relabeled from [context]'s writes and
      * recolored from its statuses. A label can change length, so every index at or after the end
-     * of a relabeled link (text, styled, ruby, block, and pitch accent spans alike) is shifted to
-     * match, keeping the rest of the entry in place.
+     * of a relabeled link (text, styled, ruby, block, pitch accent, and tag spans alike) is shifted
+     * to match, keeping the rest of the entry in place.
      */
     private fun restyleAnkiLinks(entry: DictionaryEntry, ref: AnkiLinkRef, context: AnkiLinkContext): DictionaryEntry {
         val body = entry.body
@@ -1031,6 +1044,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         var rubySpans = body.rubySpans?.toList()
         var blockSpans = body.blockSpans?.toList()
         var pitchAccentSpans = body.pitchAccentSpans?.toList()
+        var tagSpans = body.tagSpans?.toList()
         // The last link first: relabeling a link only moves what comes after it, so the links
         // still to be relabeled keep their indices.
         val links =
@@ -1077,6 +1091,9 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             pitchAccentSpans = pitchAccentSpans?.map {
                 if (it.startIndex >= end) it.shiftedBy(delta) else it
             }
+            tagSpans = tagSpans?.map {
+                if (it.startIndex >= end) it.shiftedBy(delta) else it
+            }
         }
         return DictionaryEntry(
             headword = entry.headword,
@@ -1087,7 +1104,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 styledSpans = styledSpans.toTypedArray(),
                 rubySpans = rubySpans?.toTypedArray(),
                 blockSpans = blockSpans?.toTypedArray(),
-                pitchAccentSpans = pitchAccentSpans?.toTypedArray()
+                pitchAccentSpans = pitchAccentSpans?.toTypedArray(),
+                tagSpans = tagSpans?.toTypedArray()
             ),
             displayFlags = entry.displayFlags
         )
@@ -1808,6 +1826,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
         }
 
         val newPitchAccentSpans = entry.body.pitchAccentSpans?.map { it.shiftedBy(shift) }
+        val newTagSpans = entry.body.tagSpans?.map { it.shiftedBy(shift) }
 
         return DictionaryEntry(
             headword = entry.headword,
@@ -1818,7 +1837,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 blockSpans = if (newBlockSpans.isEmpty()) null else newBlockSpans.toTypedArray(),
                 styledSpans = newSpans.toTypedArray(),
                 rubySpans = newRubySpans.toTypedArray(),
-                pitchAccentSpans = newPitchAccentSpans?.toTypedArray()
+                pitchAccentSpans = newPitchAccentSpans?.toTypedArray(),
+                tagSpans = newTagSpans?.toTypedArray()
             ),
             displayFlags = entry.displayFlags
         )

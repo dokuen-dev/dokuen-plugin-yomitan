@@ -2324,4 +2324,32 @@ class AnkiExecutionTest {
         assertTrue(http.requests.isEmpty())
         verify(client, never()).addNote(any(), any(), any(), any())
     }
+
+    /** The text each of [entry]'s tag spans covers. */
+    private fun tagSpanTexts(entry: DictionaryEntry): List<String> {
+        val spans = entry.body.tagSpans
+        assertNotNull(spans)
+        return spans!!.map { entry.body.text.substring(it.startIndex, it.endIndex) }
+    }
+
+    @Test
+    fun tagSpansSurviveAnkiLinks() = runBlocking {
+        val service = newService(settings(), mockClient(), hostSdkVersion = "0.11.0")
+
+        val entry = lookup(service, "痛い").entries.single { it.headword == "痛い" }
+
+        assertTrue(addPayloads(entry).isNotEmpty())
+        assertTrue(tagSpanTexts(entry).toString(), dictTitle in tagSpanTexts(entry))
+    }
+
+    @Test
+    fun tagSpansSurviveRelabelingALink() = runBlocking {
+        val service = newService(settings(), mockClient(), hostSdkVersion = "0.11.0")
+        val payload = addPayloads(lookup(service, "食べる").entries[0]).single()
+
+        val entry = updatedEntry(service.executeAction(payload))
+
+        assertEquals(listOf("● Added: Vocab"), linkLabels(entry))
+        assertTrue(tagSpanTexts(entry).toString(), dictTitle in tagSpanTexts(entry))
+    }
 }

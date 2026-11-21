@@ -51,10 +51,12 @@ import io.github.dokuendev.dokuenreader.dictionary.StyledText
  *
  * @param database The Room database for accessing dictionary data
  * @param cssProcessor The CSS processor for parsing and resolving styles
+ * @param nativeTags True when the host draws tag spans (see [SpanGenerator.nativeTags])
  */
 class YomitanRenderer(
     private val database: AppDatabase,
-    private val cssProcessor: CssProcessor
+    private val cssProcessor: CssProcessor,
+    private val nativeTags: Boolean = false
 ) {
     companion object {
         private const val TAG = "YomitanRenderer"
@@ -282,7 +284,7 @@ class YomitanRenderer(
         }
 
         // Create a fresh SpanGenerator for this entry
-        val spanGenerator = SpanGenerator()
+        val spanGenerator = SpanGenerator(nativeTags)
 
         // Create a fresh StructuredContentRenderer bound to the fresh spanGenerator
         val entryStructuredContentRenderer = StructuredContentRenderer(cssProcessor, spanGenerator).apply {
@@ -377,7 +379,7 @@ class YomitanRenderer(
         }
 
         // Create a fresh SpanGenerator for this entry
-        val spanGenerator = SpanGenerator()
+        val spanGenerator = SpanGenerator(nativeTags)
 
         // Fetch dictionary entity details for tooltip/hoverText
         val dictionaryEntity = try {

@@ -20,6 +20,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -1964,5 +1965,57 @@ class YomitanRendererTest {
             dir = dir.parentFile
         }
         return dir
+    }
+
+    /** Renders a one-sense term entry from "test-dict" with a noun tag, using [termRenderer]. */
+    private suspend fun renderTaggedTerm(termRenderer: YomitanRenderer) = run {
+        val termEntity = TermEntity(
+            id = 1L,
+            expression = "日本",
+            reading = "にほん",
+            definitionTags = "",
+            rules = "",
+            score = 0.0,
+            glossary = """["Japan"]""",
+            sequence = 0L,
+            termTags = "n",
+            dictionary = "test-dict"
+        )
+        val tagMetaList = listOf(
+            TagMetaEntity(
+                id = 1L,
+                name = "n",
+                category = "partOfSpeech",
+                order = 0,
+                notes = "noun",
+                score = 0,
+                dictionary = "test-dict"
+            )
+        )
+        `when`(mockTagMetaDao.findAllForDictionary("test-dict")).thenReturn(tagMetaList)
+        `when`(mockTermMetaDao.findByExpressionBulk(any(), any())).thenReturn(emptyList())
+        termRenderer.renderTermEntry(termEntity, "", listOf("test-dict"))
+    }
+
+    @Test
+    fun `with native tags the dictionary name is a tag span without padding`() = runBlocking {
+        val body = renderTaggedTerm(YomitanRenderer(mockDatabase, cssProcessor, nativeTags = true)).body
+
+        val tags = body.tagSpans
+        assertNotNull("Body should have tag spans", tags)
+        assertTrue(
+            "A tag span should cover exactly the dictionary name in: ${body.text}",
+            tags!!.any { body.text.substring(it.startIndex, it.endIndex) == "test-dict" }
+        )
+        // The badges are separated by single spaces, with no padding inside them.
+        assertTrue("The badges should not be padded: ${body.text}", body.text.startsWith("n test-dict "))
+    }
+
+    @Test
+    fun `without native tags the dictionary name is padded`() = runBlocking {
+        val body = renderTaggedTerm(YomitanRenderer(mockDatabase, cssProcessor)).body
+
+        assertNull(body.tagSpans)
+        assertTrue("The badges should be padded: ${body.text}", body.text.startsWith(" n   test-dict "))
     }
 }

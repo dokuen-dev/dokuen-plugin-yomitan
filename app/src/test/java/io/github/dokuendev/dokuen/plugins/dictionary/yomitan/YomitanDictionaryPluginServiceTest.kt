@@ -1317,4 +1317,38 @@ class YomitanDictionaryPluginServiceTest {
         assertEquals(0xFF5CB85C.toInt(), tags[1].color)
         assertTrue(tags[1].outlined)
     }
+
+    @Test
+    fun `hostDrawsTags is true only for hosts with SDK 0_11_0 or newer`() {
+        for (version in listOf(null, "", "garbage", "0.10.0", "0.10.9")) {
+            assertFalse("$version", YomitanDictionaryPluginService.hostDrawsTags(version))
+        }
+        for (version in listOf("0.11.0", "0.11.1", "0.12.0", "1.0.0")) {
+            assertTrue(version, YomitanDictionaryPluginService.hostDrawsTags(version))
+        }
+    }
+
+    @Test
+    fun `the deinflection badge shifts the entry's tag spans`() {
+        val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
+        runBlocking { service.onInitialize(Bundle().apply { putString(PluginHostConfigKeys.UI_THEME, "light") }) }
+        val entry = DictionaryEntry(
+            headword = "食べる",
+            body = io.github.dokuendev.dokuenreader.dictionary.StyledText(
+                "v1 to eat",
+                tagSpans = arrayOf(io.github.dokuendev.dokuenreader.dictionary.TagSpan(0, 2, 0xFF565656.toInt()))
+            )
+        )
+        val chain = io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRuleChain(
+            listOf("-ta"),
+            listOf(io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule("-た", null)),
+            io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionSource.ALGORITHM
+        )
+
+        val decorated = service.decorateDeinflection(entry, listOf(chain))
+
+        val tag = decorated.body.tagSpans!!.single()
+        assertEquals("v1", decorated.body.text.substring(tag.startIndex, tag.endIndex))
+        assertEquals(0xFF565656.toInt(), tag.color)
+    }
 }
