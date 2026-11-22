@@ -76,50 +76,18 @@ class YomitanRenderer(
      * Yomitan internal CSS embedded in the renderer.
      *
      * This CSS contains:
-     * - Tag category colors from display.css (partOfSpeech, archaism, popular, frequency, etc.)
      * - Material design theme colors from material.css
      * - Structured content style mappings from structured-content-style.json
      *
      * The internal CSS is combined with dictionary-specific CSS, with dictionary CSS
      * taking precedence for specificity conflicts.
      *
-     * Reference: yomitan/ext/css/display.css (tag colors and layout)
+     * Reference: yomitan/ext/css/display.css (layout)
      * Reference: yomitan/ext/css/material.css (theme colors)
      * Reference: yomitan/ext/data/structured-content-style.json
      */
     private val yomitanInternalCSS: String by lazy {
         buildString {
-            // ============================================================
-            // TAG CATEGORY COLORS FROM display.css (lines 142-152)
-            // Light theme tag colors
-            // ============================================================
-            appendLine("/* Tag category colors - Light theme */")
-            appendLine(".tag[data-category='partOfSpeech'] { background-color: #565656; color: #ffffff; font-size: 0.8em; font-weight: bold; }")
-            appendLine(".tag[data-category='archaism'] { background-color: #d9534f; color: #ffffff; font-size: 0.8em; font-weight: bold; }")
-            appendLine(".tag[data-category='popular'] { background-color: #0275d8; color: #ffffff; font-size: 0.8em; font-weight: bold; }")
-            appendLine(".tag[data-category='frequency'] { background-color: #5cb85c; color: #ffffff; font-size: 0.8em; font-weight: bold; }")
-            appendLine(".tag[data-category='name'] { background-color: #b6327a; color: #ffffff; font-size: 0.8em; font-weight: bold; }")
-            appendLine(".tag[data-category='expression'] { background-color: #f0ad4e; color: #ffffff; font-size: 0.8em; font-weight: bold; }")
-            appendLine(".tag[data-category='dictionary'] { background-color: #aa66cc; color: #ffffff; font-size: 0.8em; font-weight: bold; }")
-            appendLine(".tag[data-category='search'] { background-color: #8a8a91; color: #ffffff; font-size: 0.8em; font-weight: bold; }")
-            appendLine(".tag[data-category='frequent'] { background-color: #5bc0de; color: #ffffff; font-size: 0.8em; font-weight: bold; }")
-            appendLine(".tag[data-category='pronunciation-dictionary'] { background-color: #6640be; color: #ffffff; font-size: 0.8em; font-weight: bold; }")
-            appendLine()
-
-            // Dark theme tag colors from display.css (lines 210-220)
-            appendLine("/* Tag category colors - Dark theme (for future theme support) */")
-            appendLine(":root[data-theme=dark] .tag[data-category='partOfSpeech'] { background-color: #565656; color: #f1f1f1; }")
-            appendLine(":root[data-theme=dark] .tag[data-category='archaism'] { background-color: #b04340; color: #f1f1f1; }")
-            appendLine(":root[data-theme=dark] .tag[data-category='popular'] { background-color: #025caa; color: #f1f1f1; }")
-            appendLine(":root[data-theme=dark] .tag[data-category='frequency'] { background-color: #489148; color: #f1f1f1; }")
-            appendLine(":root[data-theme=dark] .tag[data-category='name'] { background-color: #992a67; color: #f1f1f1; }")
-            appendLine(":root[data-theme=dark] .tag[data-category='expression'] { background-color: #b07f39; color: #f1f1f1; }")
-            appendLine(":root[data-theme=dark] .tag[data-category='dictionary'] { background-color: #9057ad; color: #f1f1f1; }")
-            appendLine(":root[data-theme=dark] .tag[data-category='search'] { background-color: #69696e; color: #f1f1f1; }")
-            appendLine(":root[data-theme=dark] .tag[data-category='frequent'] { background-color: #4490a7; color: #f1f1f1; }")
-            appendLine(":root[data-theme=dark] .tag[data-category='pronunciation-dictionary'] { background-color: #6640be; color: #f1f1f1; }")
-            appendLine()
-
             // ============================================================
             // MATERIAL DESIGN THEME COLORS from material.css
             // ============================================================

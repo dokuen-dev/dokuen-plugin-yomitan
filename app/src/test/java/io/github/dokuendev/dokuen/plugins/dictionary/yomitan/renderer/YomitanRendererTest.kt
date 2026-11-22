@@ -103,8 +103,8 @@ class YomitanRendererTest {
         // but we can test the CSS processor directly
 
         val sampleInternalCSS = """
-            .tag[data-category='partOfSpeech'] { background-color: #565656; color: #ffffff; }
-            .tag[data-category='archaism'] { background-color: #d9534f; color: #ffffff; }
+            .gloss-sc-table { table-layout: auto; border-collapse: collapse; }
+            :root[data-theme=dark] a { color: #4a91ed; }
         """.trimIndent()
 
         // This should not throw an exception
@@ -153,71 +153,6 @@ class YomitanRendererTest {
             // Expected - malformed CSS should be caught
             assertNotNull("Exception should have a message", e.message)
         }
-    }
-
-    /**
-     * Test that embedded CSS contains all required tag category colors from display.css.
-     */
-    @Test
-    fun `embedded CSS contains all tag category colors`() {
-        // Create a sample CSS that matches what's in yomitanInternalCSS
-        val embeddedCSS = """
-            .tag[data-category='partOfSpeech'] { background-color: #565656; color: #ffffff; font-size: 0.8em; font-weight: bold; }
-            .tag[data-category='archaism'] { background-color: #d9534f; color: #ffffff; font-size: 0.8em; font-weight: bold; }
-            .tag[data-category='popular'] { background-color: #0275d8; color: #ffffff; font-size: 0.8em; font-weight: bold; }
-            .tag[data-category='frequency'] { background-color: #5cb85c; color: #ffffff; font-size: 0.8em; font-weight: bold; }
-            .tag[data-category='name'] { background-color: #b6327a; color: #ffffff; font-size: 0.8em; font-weight: bold; }
-            .tag[data-category='expression'] { background-color: #f0ad4e; color: #ffffff; font-size: 0.8em; font-weight: bold; }
-            .tag[data-category='dictionary'] { background-color: #aa66cc; color: #ffffff; font-size: 0.8em; font-weight: bold; }
-            .tag[data-category='search'] { background-color: #8a8a91; color: #ffffff; font-size: 0.8em; font-weight: bold; }
-            .tag[data-category='frequent'] { background-color: #5bc0de; color: #ffffff; font-size: 0.8em; font-weight: bold; }
-            .tag[data-category='pronunciation-dictionary'] { background-color: #6640be; color: #ffffff; font-size: 0.8em; font-weight: bold; }
-        """.trimIndent()
-
-        // Parse the CSS
-        val cssRules = cssProcessor.parseCss(embeddedCSS)
-
-        // Verify we parsed all tag category rules
-        assertTrue("Should have parsed at least 10 tag category rules", cssRules.size >= 10)
-
-        // Verify specific color values are present in the parsed rules
-        // Note: dataAttributes map uses full attribute names like "data-category"
-        val partOfSpeechRule = cssRules.find {
-            it.selector.dataAttributes["data-category"] == "partOfSpeech"
-        }
-        assertNotNull("partOfSpeech tag rule should be present", partOfSpeechRule)
-        assertEquals(
-            "partOfSpeech should have correct background color",
-            "#565656", partOfSpeechRule?.declarations?.get("background-color")
-        )
-
-        val popularRule = cssRules.find {
-            it.selector.dataAttributes["data-category"] == "popular"
-        }
-        assertNotNull("popular tag rule should be present", popularRule)
-        assertEquals(
-            "popular should have correct background color",
-            "#0275d8", popularRule?.declarations?.get("background-color")
-        )
-
-        val frequencyRule = cssRules.find {
-            it.selector.dataAttributes["data-category"] == "frequency"
-        }
-        assertNotNull("frequency tag rule should be present", frequencyRule)
-        assertEquals(
-            "frequency should have correct background color",
-            "#5cb85c", frequencyRule?.declarations?.get("background-color")
-        )
-
-        val archaismRule = cssRules.find {
-            it.selector.dataAttributes["data-category"] == "archaism"
-        }
-        assertNotNull("archaism tag rule should be present", archaismRule)
-        // Note: display.css uses #d9534f which is a red-brown color
-        assertEquals(
-            "archaism should have correct background color",
-            "#d9534f", archaismRule?.declarations?.get("background-color")
-        )
     }
 
     /**
