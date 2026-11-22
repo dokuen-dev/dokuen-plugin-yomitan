@@ -29,6 +29,13 @@ import kotlinx.serialization.json.jsonPrimitive
 object TagRenderer {
 
     /**
+     * The size of a tag's text relative to the entry's text. It is the original's
+     * `--tag-font-size`, which is 11px at its default 14px font size (display.css's
+     * `--tag-font-size-no-units` over `--font-size-no-units`).
+     */
+    const val TAG_FONT_SIZE = 11f / 14f
+
+    /**
      * Map a Yomitan tag category name to its ARGB background color.
      *
      * Colors are taken from the default light theme in display.css.
@@ -56,7 +63,7 @@ object TagRenderer {
     /**
      * Append a badge to [spanGenerator] and register the corresponding [InlineStyle] span.
      *
-     * The badge always uses white text (0xFFFFFFFF), bold, and 0.8× font size. With native
+     * The badge always uses white text (0xFFFFFFFF), bold, at [TAG_FONT_SIZE]. With native
      * tags, the text is appended as it is, with a filled tag span in [backgroundColor].
      * Otherwise it is padded with spaces (" text "), with [backgroundColor] as its
      * [InlineStyle.textBackgroundColor].
@@ -82,7 +89,7 @@ object TagRenderer {
             InlineStyle(
                 bold = true,
                 italic = false,
-                fontSize = 0.8f,
+                fontSize = TAG_FONT_SIZE,
                 foregroundColor = 0xFFFFFFFF.toInt(),
                 textBackgroundColor = if (native) 0 else backgroundColor,
                 hoverText = hoverText,
@@ -189,8 +196,9 @@ object TagRenderer {
      * values are appended right after the label, with no padding, as an outlined tag span in
      * the frequency color, so the host joins it to the label's box. Otherwise, the host cannot
      * draw outlined or attached boxes, so this approximates it with " values " in a faint tint
-     * of the frequency color (20% opacity). The text has the default theme text color in both
-     * modes.
+     * of the frequency color (20% opacity). In both modes, the text has the default theme text
+     * color and normal weight, at [TAG_FONT_SIZE] like its label. The original draws the value
+     * at the entry's text size (see "Deliberate differences" in docs/tags.md).
      *
      * @param values        The frequency value(s) to display (already comma-joined if multiple)
      * @param spanGenerator The accumulator to write into
@@ -209,7 +217,7 @@ object TagRenderer {
             InlineStyle(
                 bold = false,
                 italic = false,
-                fontSize = 0.8f,
+                fontSize = TAG_FONT_SIZE,
                 foregroundColor = 0, // default theme text color
                 textBackgroundColor = if (native) 0 else faintBackground,
                 hoverText = null,

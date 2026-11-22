@@ -61,7 +61,9 @@ The section is laid out as the original's default display settings lay it out, w
   original's `circle`).
 - When several dictionaries have pronunciations, each dictionary is an item marked `1.`, `2.`, and
   so on (the original's `decimal`), and its `◦` items are nested one level below it.
-- A pronunciation is its tags, as badges, followed by its text.
+- A pronunciation is its tags, as badges, followed by its text. Like other tag-adjacent text
+  (see `tags.md`), pronunciation text (pitch accent kana, downstep notation, and IPA
+  transcriptions) is drawn at `TagRenderer.TAG_FONT_SIZE` (11/14) to match its parent tag badge.
 
 An IPA transcription's text is the transcription as the dictionary wrote it. A pitch accent's text
 is the reading's morae, then a space, then the downstep notation in brackets, as in `いたい [2]`:
@@ -158,6 +160,12 @@ default Anki templates print them. "Pronunciation markers" in
   (`heiban`, `kifuku`, and so on) on the headword's element (`display-generator.js:487-489`) for
   custom stylesheets to use, and its own stylesheets do not use them. This port has no setting for
   a custom stylesheet, so it does not record them.
+- **Pronunciation text uses its parent tag's font size.** The original renders pitch accents and
+  IPA transcriptions at the entry's body text size (14px by default) while sizing the dictionary
+  and pronunciation tags to `--tag-font-size` (11px). Here all tag-adjacent text (pitch accent
+  kana, downstep notation, IPA transcriptions, and frequency values; see `tags.md`) uses
+  `TagRenderer.TAG_FONT_SIZE` (11/14) to match its parent tag badge. This is an aesthetic choice,
+  not a platform limitation.
 
 ## Tests
 

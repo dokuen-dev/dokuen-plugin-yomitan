@@ -9,6 +9,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TermTag
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,9 +47,16 @@ class PronunciationRendererTest {
         assertNull(span.nasalMorae)
         assertNull(span.devoicedMorae)
 
-        val badge = result.styledSpans!!.single()
+        val badge = result.styledSpans!!.single { result.text.substring(it.startIndex, it.endIndex) == " Acc " }
         assertEquals(TagRenderer.getCategoryColor("pronunciation-dictionary"), badge.style.textBackgroundColor)
         assertEquals("Acc", badge.style.hoverText)
+
+        val textSpan = result.styledSpans!!.single { result.text.substring(it.startIndex, it.endIndex) == "いたい [2]" }
+        assertEquals(TagRenderer.TAG_FONT_SIZE, textSpan.style.fontSize)
+        assertFalse(textSpan.style.bold)
+        assertFalse(textSpan.style.italic)
+        assertEquals(0, textSpan.style.foregroundColor)
+        assertEquals(0, textSpan.style.textBackgroundColor)
     }
 
     @Test
@@ -76,6 +84,8 @@ class PronunciationRendererTest {
 
         assertEquals(" wty  [ita̠i]\n", result.text)
         assertNull(result.pitchAccentSpans)
+        val textSpan = result.styledSpans!!.single { result.text.substring(it.startIndex, it.endIndex) == "[ita̠i]" }
+        assertEquals(TagRenderer.TAG_FONT_SIZE, textSpan.style.fontSize)
     }
 
     @Test
@@ -101,6 +111,12 @@ class PronunciationRendererTest {
             assertEquals(0, block.indentLevel)
         }
         assertEquals(3, result.pitchAccentSpans!!.size)
+        val textSpans = result.styledSpans!!.filter {
+            val sub = result.text.substring(it.startIndex, it.endIndex)
+            sub == "おてまえ [2]" || sub == "おてまえ [0]"
+        }
+        assertEquals(3, textSpans.size)
+        assertTrue(textSpans.all { it.style.fontSize == TagRenderer.TAG_FONT_SIZE })
     }
 
     @Test

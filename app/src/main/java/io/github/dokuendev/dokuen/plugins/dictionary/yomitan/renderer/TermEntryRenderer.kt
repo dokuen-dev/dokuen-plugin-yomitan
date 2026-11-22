@@ -192,7 +192,7 @@ class TermEntryRenderer(
         // 2. Look up each tag in tagMetaList to find its category
         // 3. Apply category-based background color
         // 4. Use white text color (#ffffff) for all tags
-        // 5. Use smaller font size (0.8f scale)
+        // 5. Use the smaller tag font size (TagRenderer.TAG_FONT_SIZE)
         // 6. Create StyledSpan for each tag badge
 
         // Extract termTags (term-level tags like "news", "ichi1")

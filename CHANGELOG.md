@@ -8,9 +8,12 @@
     - Tags (such as the dictionary name and part of speech) are now drawn as rounded boxes, and
       frequencies are drawn as a label joined to an outlined value. Requires Dokuen plugin SDK
       0.11.0 or newer. Older versions show tags as highlighted text.
+    - Reduced tag font size.
     - Re-ordered tags and frequencies to match desktop order: term tags, then frequencies and
       pronunciations, then each definition with its tags and dictionary name. Kanji entries show
       tags and dictionary name above frequencies. The first frequency is no longer indented.
+- All tag-adjacent text (frequency values, pitch accents, and IPA transcriptions) uses the same
+  font size as its parent tag.
 
 ## [1.6.0]
 

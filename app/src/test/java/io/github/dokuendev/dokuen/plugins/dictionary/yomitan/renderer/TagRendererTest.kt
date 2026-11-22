@@ -25,7 +25,7 @@ class TagRendererTest {
         assertEquals(0, style.textBackgroundColor)
         assertEquals(0xFFFFFFFF.toInt(), style.foregroundColor)
         assertTrue(style.bold)
-        assertEquals(0.8f, style.fontSize)
+        assertEquals(11f / 14f, style.fontSize)
         assertEquals("a noun", style.hoverText)
     }
 
@@ -39,12 +39,17 @@ class TagRendererTest {
         assertEquals("JPDB1234", text.text)
         val tags = text.tagSpans!!.map { listOf(it.startIndex, it.endIndex, it.color, it.outlined) }
         assertEquals(listOf(listOf(0, 4, GREEN, false), listOf(4, 8, GREEN, true)), tags)
+        // The label is in the bold tag font, and the value is in the tag size at normal weight
+        // (the original's split-tags-grouped mode draws the value at the entry's text size).
+        val label = text.styledSpans!!.single { it.startIndex == 0 }
+        assertTrue(label.style.bold)
+        assertEquals(11f / 14f, label.style.fontSize)
         val value = text.styledSpans!!.single { it.startIndex == 4 }
         assertEquals(8, value.endIndex)
         assertEquals(0, value.style.foregroundColor)
         assertEquals(0, value.style.textBackgroundColor)
         assertFalse(value.style.bold)
-        assertEquals(0.8f, value.style.fontSize)
+        assertEquals(11f / 14f, value.style.fontSize)
     }
 
     @Test
@@ -79,7 +84,11 @@ class TagRendererTest {
 
         assertEquals(" JPDB  1234 ", text.text)
         assertNull(text.tagSpans)
+        val label = text.styledSpans!!.single { it.startIndex == 0 }
+        assertTrue(label.style.bold)
+        assertEquals(11f / 14f, label.style.fontSize)
         val value = text.styledSpans!!.single { it.startIndex == 6 }
         assertEquals(0x325CB85C, value.style.textBackgroundColor)
+        assertEquals(11f / 14f, value.style.fontSize)
     }
 }

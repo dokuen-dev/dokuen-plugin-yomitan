@@ -287,7 +287,7 @@ class TermEntryRendererTest {
         styledSpans.forEach { span ->
             assertEquals("Tag text should be white", 0xFFFFFFFF.toInt(), span.style.foregroundColor)
             assertTrue("Tag should be bold", span.style.bold)
-            assertEquals("Tag font size should be 0.8", 0.8f, span.style.fontSize)
+            assertEquals("Tag font size should be 11/14", 11f / 14f, span.style.fontSize)
         }
     }
 

@@ -6,6 +6,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.PhoneticTran
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.PitchAccent
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.PitchPosition
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.Pronunciation
+import io.github.dokuendev.dokuenreader.dictionary.InlineStyle
 
 /**
  * Writes the pronunciation section of a term entry.
@@ -79,9 +80,19 @@ class PronunciationRenderer(private val spanGenerator: SpanGenerator) {
             )
             spanGenerator.appendText(" ")
         }
+        // Draw tag-adjacent pronunciation text at its parent tag's font size (see docs/pronunciations.md).
+        val textStart = spanGenerator.getCurrentIndex()
         when (pronunciation) {
             is PitchAccent -> appendPitchAccent(pronunciation, reading)
             is PhoneticTranscription -> spanGenerator.appendText(pronunciation.ipa)
+        }
+        val textEnd = spanGenerator.getCurrentIndex()
+        if (textStart < textEnd) {
+            spanGenerator.addStyledSpan(
+                textStart,
+                textEnd,
+                InlineStyle(fontSize = TagRenderer.TAG_FONT_SIZE)
+            )
         }
     }
 
