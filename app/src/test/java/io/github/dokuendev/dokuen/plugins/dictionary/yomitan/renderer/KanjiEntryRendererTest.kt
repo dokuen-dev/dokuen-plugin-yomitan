@@ -423,4 +423,32 @@ class KanjiEntryRendererTest {
         assertEquals("Joyo kanji", badge.style.hoverText)
         assertTrue(body.text.contains("| 2001 Kanji | 3878 |"))
     }
+
+    @Test
+    fun `the tag row comes before the frequency row, as in the original`() {
+        // The original's kanji-entry-template has the kanji tag list (the tags and the dictionary
+        // name) in the header, and the frequencies below it in the body.
+        val kanjiEntity = createTestKanjiEntity(tags = "jouyou", stats = null)
+        val tagMetaList = listOf(
+            TagMetaEntity(
+                dictionary = "test-dictionary", name = "jouyou", category = "frequent",
+                notes = "Joyo kanji", order = 0, score = 0
+            )
+        )
+        val kanjiMetaList = listOf("JPDB" to "150", "Aozora" to "7").map { (dictionary, value) ->
+            io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.KanjiMetaEntity(
+                dictionary = dictionary, character = "日", mode = "freq", data = value
+            )
+        }
+        val dictionaryEntity = io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.DictionaryEntity(
+            title = "test-dictionary", revision = "1", sequenced = false, version = 3,
+            importDate = 0, prefixWildcardsSupported = false, styles = "", counts = null,
+            importSuccess = true
+        )
+
+        val body = KanjiEntryRenderer(SpanGenerator(nativeTags = true))
+            .render(kanjiEntity, tagMetaList, kanjiMetaList, dictionaryEntity).body
+
+        assertTrue(body.text, body.text.startsWith("jouyou test-dictionary\nJPDB150 Aozora7\n\n"))
+    }
 }

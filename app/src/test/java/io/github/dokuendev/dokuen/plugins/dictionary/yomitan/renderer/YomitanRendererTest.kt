@@ -751,7 +751,7 @@ class YomitanRendererTest {
         assertEquals("にち", entry.pronunciation!![0].rubyText)
 
         // Assert body text
-        val expectedText = " ★   Jitendex.org [2026-05-05]  \n noun   abbr. \nSunday\n" +
+        val expectedText = " ★   Jitendex.org [2026-05-05] \n noun   abbr. \nSunday\n" +
                 "土日月の午前１０時半から午後４時まで開館。\n" +
                 "Open from 10:30am to 4pm on Sat, Sun, and Mon.[1]\n" +
                 "See also 日曜\n" +
@@ -773,19 +773,19 @@ class YomitanRendererTest {
 
         // Assert BlockSpans
         val expectedBlockSpans = listOf(
-            ExpectedBlockSpan(33, 145, 1, 0, "①", 0),
-            ExpectedBlockSpan(48, 54, 1, 0, "•", 0),
-            ExpectedBlockSpan(55, 126, 2, 0, null, 225933175),
-            ExpectedBlockSpan(127, 145, 2, 0, null, 219837416),
-            ExpectedBlockSpan(146, 253, 1, 0, "②", 0),
-            ExpectedBlockSpan(155, 177, 1, 0, "•", 0),
-            ExpectedBlockSpan(178, 253, 2, 0, null, 225933175),
-            ExpectedBlockSpan(254, 365, 1, 0, "③", 0),
-            ExpectedBlockSpan(264, 280, 1, 0, "•", 0),
-            ExpectedBlockSpan(281, 365, 2, 0, null, 225933175),
-            ExpectedBlockSpan(366, 404, 1, 0, "④", 0),
-            ExpectedBlockSpan(381, 386, 1, 0, "•", 0),
-            ExpectedBlockSpan(387, 404, 2, 0, null, 219837416)
+            ExpectedBlockSpan(32, 144, 1, 0, "①", 0),
+            ExpectedBlockSpan(47, 53, 1, 0, "•", 0),
+            ExpectedBlockSpan(54, 125, 2, 0, null, 225933175),
+            ExpectedBlockSpan(126, 144, 2, 0, null, 219837416),
+            ExpectedBlockSpan(145, 252, 1, 0, "②", 0),
+            ExpectedBlockSpan(154, 176, 1, 0, "•", 0),
+            ExpectedBlockSpan(177, 252, 2, 0, null, 225933175),
+            ExpectedBlockSpan(253, 364, 1, 0, "③", 0),
+            ExpectedBlockSpan(263, 279, 1, 0, "•", 0),
+            ExpectedBlockSpan(280, 364, 2, 0, null, 225933175),
+            ExpectedBlockSpan(365, 403, 1, 0, "④", 0),
+            ExpectedBlockSpan(380, 385, 1, 0, "•", 0),
+            ExpectedBlockSpan(386, 403, 2, 0, null, 219837416)
         )
 
         val actualBlockSpans = entry.body.blockSpans
@@ -804,19 +804,19 @@ class YomitanRendererTest {
 
         // Assert RubySpans
         val expectedRubySpans = listOf(
-            ExpectedRubySpan(136, 137, "にち"),
-            ExpectedRubySpan(137, 138, "よう"),
-            ExpectedRubySpan(178, 180, "じゅうさん"),
-            ExpectedRubySpan(180, 181, "にち"),
-            ExpectedRubySpan(182, 183, "きん"),
-            ExpectedRubySpan(183, 184, "よう"),
-            ExpectedRubySpan(184, 185, "び"),
-            ExpectedRubySpan(186, 187, "ふ"),
-            ExpectedRubySpan(187, 188, "きつ"),
-            ExpectedRubySpan(189, 190, "ひ"),
-            ExpectedRubySpan(192, 193, "い"),
-            ExpectedRubySpan(396, 397, "に"),
-            ExpectedRubySpan(397, 398, "ほん")
+            ExpectedRubySpan(135, 136, "にち"),
+            ExpectedRubySpan(136, 137, "よう"),
+            ExpectedRubySpan(177, 179, "じゅうさん"),
+            ExpectedRubySpan(179, 180, "にち"),
+            ExpectedRubySpan(181, 182, "きん"),
+            ExpectedRubySpan(182, 183, "よう"),
+            ExpectedRubySpan(183, 184, "び"),
+            ExpectedRubySpan(185, 186, "ふ"),
+            ExpectedRubySpan(186, 187, "きつ"),
+            ExpectedRubySpan(188, 189, "ひ"),
+            ExpectedRubySpan(191, 192, "い"),
+            ExpectedRubySpan(395, 396, "に"),
+            ExpectedRubySpan(396, 397, "ほん")
         )
 
         val actualRubySpans = entry.body.rubySpans
@@ -835,48 +835,48 @@ class YomitanRendererTest {
         val expectedStyledSpans = listOf(
             ExpectedStyledSpan(0, 3, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -16615976, hoverText = "high priority entry", linkUrl = null),
             ExpectedStyledSpan(4, 31, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5609780, hoverText = "Jitendex.org [2026-05-05]\nrev.2026.05.05.0\nAuthor: Stephen Kraus\nDescription: Jitendex is updated with new content at least once a month. Click the 'Check for Updates' button in the Yomitan 'Dictionaries' menu to upgrade to the latest version.\n\nIf Jitendex is useful for you, please consider giving the project a star on GitHub. You can also leave a tip on Ko-fi.\nVisit https://ko-fi.com/jitendex\n\nMany thanks to everyone who has helped to fund Jitendex.\n\n• epistularum\n• 昭玄大统\n• Maciej Jur\n• Ian Strandberg\n• Kip\n• Lanwara\n• Sky\n• Adam\n• Emanuel\n• Moe sensei\n• Abood\n• Wunkus\n• Vincent\n• kaZ\n• Orly\n• vash\nURL: https://jitendex.org\nTerm Count: 430822", linkUrl = null),
-            ExpectedStyledSpan(33, 39, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "noun (common) (futsuumeishi)", linkUrl = null),
-            ExpectedStyledSpan(40, 47, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5952982, hoverText = "abbreviation", linkUrl = null),
-            ExpectedStyledSpan(55, 76, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(55, 76, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(55, 126, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(56, 57, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(77, 123, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(77, 126, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(123, 126, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(127, 135, bold = false, italic = false, fontSize = 1.04f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(127, 138, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(127, 145, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(136, 138, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "lookup:?query=%E6%97%A5%E6%9B%9C&wildcards=off&primary_reading=%E3%81%AB%E3%81%A1%E3%82%88%E3%81%86"),
-            ExpectedStyledSpan(139, 145, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(146, 154, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "suffix", linkUrl = null),
-            ExpectedStyledSpan(178, 199, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(178, 199, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(178, 253, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(180, 181, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(200, 250, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(200, 253, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(250, 253, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(254, 263, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "counter", linkUrl = null),
-            ExpectedStyledSpan(281, 305, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(281, 305, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(281, 365, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(295, 296, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(306, 362, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(306, 365, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(362, 365, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(366, 372, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "noun (common) (futsuumeishi)", linkUrl = null),
-            ExpectedStyledSpan(373, 380, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5952982, hoverText = "abbreviation", linkUrl = null),
-            ExpectedStyledSpan(387, 395, bold = false, italic = false, fontSize = 1.04f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(387, 398, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(387, 404, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(396, 398, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "lookup:?query=%E6%97%A5%E6%9C%AC&wildcards=off&primary_reading=%E3%81%AB%E3%81%BB%E3%82%93"),
-            ExpectedStyledSpan(399, 404, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(405, 411, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://www.edrdg.org/jmwsgi/entr.py?svc=jmdict&q=2083100"),
-            ExpectedStyledSpan(405, 431, bold = false, italic = false, fontSize = 0.7f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(422, 425, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/74691"),
-            ExpectedStyledSpan(425, 428, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/235945"),
-            ExpectedStyledSpan(428, 431, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/207988")
+            ExpectedStyledSpan(32, 38, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "noun (common) (futsuumeishi)", linkUrl = null),
+            ExpectedStyledSpan(39, 46, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5952982, hoverText = "abbreviation", linkUrl = null),
+            ExpectedStyledSpan(54, 75, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(54, 75, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(54, 125, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(55, 56, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(76, 122, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(76, 125, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(122, 125, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(126, 134, bold = false, italic = false, fontSize = 1.04f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(126, 137, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(126, 144, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(135, 137, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "lookup:?query=%E6%97%A5%E6%9B%9C&wildcards=off&primary_reading=%E3%81%AB%E3%81%A1%E3%82%88%E3%81%86"),
+            ExpectedStyledSpan(138, 144, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(145, 153, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "suffix", linkUrl = null),
+            ExpectedStyledSpan(177, 198, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(177, 198, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(177, 252, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(179, 180, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(199, 249, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(199, 252, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(249, 252, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(253, 262, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "counter", linkUrl = null),
+            ExpectedStyledSpan(280, 304, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(280, 304, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(280, 364, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(294, 295, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(305, 361, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(305, 364, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(361, 364, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(365, 371, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "noun (common) (futsuumeishi)", linkUrl = null),
+            ExpectedStyledSpan(372, 379, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5952982, hoverText = "abbreviation", linkUrl = null),
+            ExpectedStyledSpan(386, 394, bold = false, italic = false, fontSize = 1.04f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(386, 397, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(386, 403, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(395, 397, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "lookup:?query=%E6%97%A5%E6%9C%AC&wildcards=off&primary_reading=%E3%81%AB%E3%81%BB%E3%82%93"),
+            ExpectedStyledSpan(398, 403, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(404, 410, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://www.edrdg.org/jmwsgi/entr.py?svc=jmdict&q=2083100"),
+            ExpectedStyledSpan(404, 430, bold = false, italic = false, fontSize = 0.7f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(421, 424, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/74691"),
+            ExpectedStyledSpan(424, 427, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/235945"),
+            ExpectedStyledSpan(427, 430, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/207988")
         )
         // @formatter:on
 
@@ -1041,7 +1041,7 @@ class YomitanRendererTest {
         assertEquals("ひ", entry.pronunciation!![0].rubyText)
 
         // Assert body text
-        val expectedText = " ★   Jitendex.org [2026-05-05]  \n noun \n" +
+        val expectedText = " ★   Jitendex.org [2026-05-05] \n noun \n" +
                 "day\ndays\n" +
                 "この服は寒い冬の日には向かない。\n" +
                 "These clothes are not appropriate for a cold winter day.[1]\n" +
@@ -1067,19 +1067,19 @@ class YomitanRendererTest {
 
         // Assert BlockSpans
         val expectedBlockSpans = listOf(
-            ExpectedBlockSpan(33, 608, 1, 0, "＊", 0),
-            ExpectedBlockSpan(40, 125, 1, 0, "①", 0),
-            ExpectedBlockSpan(49, 125, 2, 0, null, 225933175),
-            ExpectedBlockSpan(126, 200, 1, 0, "②", 0),
-            ExpectedBlockSpan(148, 200, 2, 0, null, 225933175),
-            ExpectedBlockSpan(201, 291, 1, 0, "③", 0),
-            ExpectedBlockSpan(228, 291, 2, 0, null, 225933175),
-            ExpectedBlockSpan(292, 348, 1, 0, "④", 0),
-            ExpectedBlockSpan(306, 348, 2, 0, null, 225933175),
-            ExpectedBlockSpan(349, 548, 1, 0, "⑤", 0),
-            ExpectedBlockSpan(392, 548, 2, 0, null, 225933175),
-            ExpectedBlockSpan(549, 608, 1, 0, "⑥", 0),
-            ExpectedBlockSpan(579, 608, 2, 0, null, 232432928)
+            ExpectedBlockSpan(32, 607, 1, 0, "＊", 0),
+            ExpectedBlockSpan(39, 124, 1, 0, "①", 0),
+            ExpectedBlockSpan(48, 124, 2, 0, null, 225933175),
+            ExpectedBlockSpan(125, 199, 1, 0, "②", 0),
+            ExpectedBlockSpan(147, 199, 2, 0, null, 225933175),
+            ExpectedBlockSpan(200, 290, 1, 0, "③", 0),
+            ExpectedBlockSpan(227, 290, 2, 0, null, 225933175),
+            ExpectedBlockSpan(291, 347, 1, 0, "④", 0),
+            ExpectedBlockSpan(305, 347, 2, 0, null, 225933175),
+            ExpectedBlockSpan(348, 547, 1, 0, "⑤", 0),
+            ExpectedBlockSpan(391, 547, 2, 0, null, 225933175),
+            ExpectedBlockSpan(548, 607, 1, 0, "⑥", 0),
+            ExpectedBlockSpan(578, 607, 2, 0, null, 232432928)
         )
 
         val actualBlockSpans = entry.body.blockSpans
@@ -1098,31 +1098,31 @@ class YomitanRendererTest {
 
         // Assert RubySpans
         val expectedRubySpans = listOf(
-            ExpectedRubySpan(51, 52, "ふく"),
-            ExpectedRubySpan(53, 54, "さむ"),
-            ExpectedRubySpan(55, 56, "ふゆ"),
-            ExpectedRubySpan(57, 58, "ひ"),
-            ExpectedRubySpan(60, 61, "む"),
-            ExpectedRubySpan(228, 229, "ふゆ"),
-            ExpectedRubySpan(230, 231, "ちか"),
-            ExpectedRubySpan(237, 238, "ひ"),
-            ExpectedRubySpan(239, 240, "みじか"),
-            ExpectedRubySpan(306, 307, "かい"),
-            ExpectedRubySpan(307, 308, "ぎ"),
-            ExpectedRubySpan(309, 310, "ひ"),
-            ExpectedRubySpan(311, 312, "き"),
-            ExpectedRubySpan(397, 398, "す"),
-            ExpectedRubySpan(400, 401, "ひ"),
-            ExpectedRubySpan(402, 403, "こと"),
-            ExpectedRubySpan(405, 406, "かなら"),
-            ExpectedRubySpan(409, 410, "あい"),
-            ExpectedRubySpan(410, 411, "じょう"),
-            ExpectedRubySpan(413, 414, "い"),
-            ExpectedRubySpan(420, 421, "すく"),
-            ExpectedRubySpan(425, 426, "いっ"),
-            ExpectedRubySpan(426, 427, "しゅ"),
-            ExpectedRubySpan(428, 429, "あこが"),
-            ExpectedRubySpan(431, 432, "も")
+            ExpectedRubySpan(50, 51, "ふく"),
+            ExpectedRubySpan(52, 53, "さむ"),
+            ExpectedRubySpan(54, 55, "ふゆ"),
+            ExpectedRubySpan(56, 57, "ひ"),
+            ExpectedRubySpan(59, 60, "む"),
+            ExpectedRubySpan(227, 228, "ふゆ"),
+            ExpectedRubySpan(229, 230, "ちか"),
+            ExpectedRubySpan(236, 237, "ひ"),
+            ExpectedRubySpan(238, 239, "みじか"),
+            ExpectedRubySpan(305, 306, "かい"),
+            ExpectedRubySpan(306, 307, "ぎ"),
+            ExpectedRubySpan(308, 309, "ひ"),
+            ExpectedRubySpan(310, 311, "き"),
+            ExpectedRubySpan(396, 397, "す"),
+            ExpectedRubySpan(399, 400, "ひ"),
+            ExpectedRubySpan(401, 402, "こと"),
+            ExpectedRubySpan(404, 405, "かなら"),
+            ExpectedRubySpan(408, 409, "あい"),
+            ExpectedRubySpan(409, 410, "じょう"),
+            ExpectedRubySpan(412, 413, "い"),
+            ExpectedRubySpan(419, 420, "すく"),
+            ExpectedRubySpan(424, 425, "いっ"),
+            ExpectedRubySpan(425, 426, "しゅ"),
+            ExpectedRubySpan(427, 428, "あこが"),
+            ExpectedRubySpan(430, 431, "も")
         )
 
         val actualRubySpans = entry.body.rubySpans
@@ -1141,51 +1141,51 @@ class YomitanRendererTest {
         val expectedStyledSpans = listOf(
             ExpectedStyledSpan(0, 3, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -16615976, hoverText = "high priority entry", linkUrl = null),
             ExpectedStyledSpan(4, 31, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5609780, hoverText = "Jitendex.org [2026-05-05]\nrev.2026.05.05.0\nAuthor: Stephen Kraus\nDescription: Jitendex is updated with new content at least once a month. Click the 'Check for Updates' button in the Yomitan 'Dictionaries' menu to upgrade to the latest version.\n\nIf Jitendex is useful for you, please consider giving the project a star on GitHub. You can also leave a tip on Ko-fi.\nVisit https://ko-fi.com/jitendex\n\nMany thanks to everyone who has helped to fund Jitendex.\n\n• epistularum\n• 昭玄大统\n• Maciej Jur\n• Ian Strandberg\n• Kip\n• Lanwara\n• Sky\n• Adam\n• Emanuel\n• Moe sensei\n• Abood\n• Wunkus\n• Vincent\n• kaZ\n• Orly\n• vash\nURL: https://jitendex.org\nTerm Count: 430822", linkUrl = null),
-            ExpectedStyledSpan(33, 39, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "noun (common) (futsuumeishi)", linkUrl = null),
-            ExpectedStyledSpan(49, 65, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(49, 65, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(49, 125, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(57, 58, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(66, 122, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(66, 125, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(122, 125, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(148, 164, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(148, 164, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(148, 200, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(156, 157, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(165, 197, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(165, 200, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(197, 200, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(228, 244, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(228, 244, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(228, 291, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(237, 238, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(245, 288, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(245, 291, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(288, 291, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(306, 317, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(306, 317, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(306, 348, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(309, 310, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(318, 345, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(318, 348, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(345, 348, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(392, 444, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(392, 444, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(392, 548, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(400, 401, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(445, 545, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(445, 548, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(545, 548, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(579, 583, bold = false, italic = true, fontSize = 0.8f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(579, 608, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(609, 615, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://www.edrdg.org/jmwsgi/entr.py?svc=jmdict&q=1463770"),
-            ExpectedStyledSpan(609, 641, bold = false, italic = false, fontSize = 0.7f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(626, 629, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/219955"),
-            ExpectedStyledSpan(629, 632, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/220020"),
-            ExpectedStyledSpan(632, 635, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/124386"),
-            ExpectedStyledSpan(635, 638, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/185381"),
-            ExpectedStyledSpan(638, 641, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/191656")
+            ExpectedStyledSpan(32, 38, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "noun (common) (futsuumeishi)", linkUrl = null),
+            ExpectedStyledSpan(48, 64, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(48, 64, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(48, 124, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(56, 57, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(65, 121, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(65, 124, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(121, 124, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(147, 163, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(147, 163, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(147, 199, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(155, 156, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(164, 196, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(164, 199, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(196, 199, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(227, 243, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(227, 243, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(227, 290, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(236, 237, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(244, 287, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(244, 290, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(287, 290, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(305, 316, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(305, 316, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(305, 347, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(308, 309, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(317, 344, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(317, 347, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(344, 347, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(391, 443, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(391, 443, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(391, 547, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(399, 400, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -12797124, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(444, 544, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(444, 547, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(544, 547, bold = false, italic = false, fontSize = 0.64f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(578, 582, bold = false, italic = true, fontSize = 0.8f, foregroundColor = -8947849, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(578, 607, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(608, 614, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://www.edrdg.org/jmwsgi/entr.py?svc=jmdict&q=1463770"),
+            ExpectedStyledSpan(608, 640, bold = false, italic = false, fontSize = 0.7f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(625, 628, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/219955"),
+            ExpectedStyledSpan(628, 631, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/220020"),
+            ExpectedStyledSpan(631, 634, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/124386"),
+            ExpectedStyledSpan(634, 637, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/185381"),
+            ExpectedStyledSpan(637, 640, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://tatoeba.org/en/sentences/show/191656")
         )
         // @formatter:on
 
@@ -1325,7 +1325,7 @@ class YomitanRendererTest {
         assertEquals("か", entry.pronunciation!![0].rubyText)
 
         // Assert body text
-        val expectedText = " Jitendex.org [2026-05-05]  \n" +
+        val expectedText = " Jitendex.org [2026-05-05] \n" +
                 " suffix \n" +
                 "day of month\n" +
                 " counter \n" +
@@ -1335,10 +1335,10 @@ class YomitanRendererTest {
 
         // Assert BlockSpans
         val expectedBlockSpans = listOf(
-            ExpectedBlockSpan(29, 50, 1, 0, "①", 0),
-            ExpectedBlockSpan(38, 50, 1, 0, "•", 0),
-            ExpectedBlockSpan(51, 77, 1, 0, "②", 0),
-            ExpectedBlockSpan(61, 77, 1, 0, "•", 0)
+            ExpectedBlockSpan(28, 49, 1, 0, "①", 0),
+            ExpectedBlockSpan(37, 49, 1, 0, "•", 0),
+            ExpectedBlockSpan(50, 76, 1, 0, "②", 0),
+            ExpectedBlockSpan(60, 76, 1, 0, "•", 0)
         )
 
         val actualBlockSpans = entry.body.blockSpans
@@ -1362,10 +1362,10 @@ class YomitanRendererTest {
         // @formatter:off
         val expectedStyledSpans = listOf(
             ExpectedStyledSpan(0, 27, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5609780, hoverText = "Jitendex.org [2026-05-05]\nrev.2026.05.05.0\nAuthor: Stephen Kraus\nDescription: Jitendex is updated with new content at least once a month. Click the 'Check for Updates' button in the Yomitan 'Dictionaries' menu to upgrade to the latest version.\n\nIf Jitendex is useful for you, please consider giving the project a star on GitHub. You can also leave a tip on Ko-fi.\nVisit https://ko-fi.com/jitendex\n\nMany thanks to everyone who has helped to fund Jitendex.\n\n• epistularum\n• 昭玄大统\n• Maciej Jur\n• Ian Strandberg\n• Kip\n• Lanwara\n• Sky\n• Adam\n• Emanuel\n• Moe sensei\n• Abood\n• Wunkus\n• Vincent\n• kaZ\n• Orly\n• vash\nURL: https://jitendex.org\nTerm Count: 430822", linkUrl = null),
-            ExpectedStyledSpan(29, 37, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "noun, used as a suffix", linkUrl = null),
-            ExpectedStyledSpan(51, 60, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "counter", linkUrl = null),
-            ExpectedStyledSpan(78, 84, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://www.edrdg.org/jmwsgi/entr.py?svc=jmdict&q=2083110"),
-            ExpectedStyledSpan(78, 84, bold = false, italic = false, fontSize = 0.7f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null)
+            ExpectedStyledSpan(28, 36, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "noun, used as a suffix", linkUrl = null),
+            ExpectedStyledSpan(50, 59, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "counter", linkUrl = null),
+            ExpectedStyledSpan(77, 83, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://www.edrdg.org/jmwsgi/entr.py?svc=jmdict&q=2083110"),
+            ExpectedStyledSpan(77, 83, bold = false, italic = false, fontSize = 0.7f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null)
         )
         // @formatter:on
 
@@ -1505,7 +1505,7 @@ class YomitanRendererTest {
         assertEquals("んち", entry.pronunciation!![0].rubyText)
 
         // Assert body text - entry 4 has xref boxes, colloquial tags, and a forms table
-        val expectedText = " Jitendex.org [2026-05-05]  \n" +
+        val expectedText = " Jitendex.org [2026-05-05] \n" +
                 " suffix   colloquial \n" +
                 "nth day (of the month)\n" +
                 "See also 日\n" +
@@ -1523,14 +1523,14 @@ class YomitanRendererTest {
 
         // Assert BlockSpans
         val expectedBlockSpans = listOf(
-            ExpectedBlockSpan(29, 109, 1, 0, "①", 0),
-            ExpectedBlockSpan(51, 73, 1, 0, "•", 0),
-            ExpectedBlockSpan(74, 109, 2, 0, null, 219837416),
-            ExpectedBlockSpan(110, 179, 1, 0, "②", 0),
-            ExpectedBlockSpan(133, 149, 1, 0, "•", 0),
-            ExpectedBlockSpan(150, 179, 2, 0, null, 219837416),
-            ExpectedBlockSpan(180, 217, 1, 0, "＊", 0),
-            ExpectedBlockSpan(188, 217, 3, 0, null, 0)
+            ExpectedBlockSpan(28, 108, 1, 0, "①", 0),
+            ExpectedBlockSpan(50, 72, 1, 0, "•", 0),
+            ExpectedBlockSpan(73, 108, 2, 0, null, 219837416),
+            ExpectedBlockSpan(109, 178, 1, 0, "②", 0),
+            ExpectedBlockSpan(132, 148, 1, 0, "•", 0),
+            ExpectedBlockSpan(149, 178, 2, 0, null, 219837416),
+            ExpectedBlockSpan(179, 216, 1, 0, "＊", 0),
+            ExpectedBlockSpan(187, 216, 3, 0, null, 0)
         )
 
         val actualBlockSpans = entry.body.blockSpans
@@ -1549,8 +1549,8 @@ class YomitanRendererTest {
 
         // Assert RubySpans - entry 4 has ruby spans in xref links
         val expectedRubySpans = listOf(
-            ExpectedRubySpan(83, 84, "にち"),
-            ExpectedRubySpan(159, 160, "にち")
+            ExpectedRubySpan(82, 83, "にち"),
+            ExpectedRubySpan(158, 159, "にち")
         )
 
         val actualRubySpans = entry.body.rubySpans
@@ -1568,23 +1568,23 @@ class YomitanRendererTest {
         // @formatter:off
         val expectedStyledSpans = listOf(
             ExpectedStyledSpan(0, 27, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5609780, hoverText = "Jitendex.org [2026-05-05]\nrev.2026.05.05.0\nAuthor: Stephen Kraus\nDescription: Jitendex is updated with new content at least once a month. Click the 'Check for Updates' button in the Yomitan 'Dictionaries' menu to upgrade to the latest version.\n\nIf Jitendex is useful for you, please consider giving the project a star on GitHub. You can also leave a tip on Ko-fi.\nVisit https://ko-fi.com/jitendex\n\nMany thanks to everyone who has helped to fund Jitendex.\n\n• epistularum\n• 昭玄大统\n• Maciej Jur\n• Ian Strandberg\n• Kip\n• Lanwara\n• Sky\n• Adam\n• Emanuel\n• Moe sensei\n• Abood\n• Wunkus\n• Vincent\n• kaZ\n• Orly\n• vash\nURL: https://jitendex.org\nTerm Count: 430822", linkUrl = null),
-            ExpectedStyledSpan(29, 37, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "suffix", linkUrl = null),
-            ExpectedStyledSpan(38, 50, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5952982, hoverText = "colloquial", linkUrl = null),
-            ExpectedStyledSpan(74, 82, bold = false, italic = false, fontSize = 1.04f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(74, 84, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(74, 109, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(83, 84, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "lookup:?query=%E6%97%A5&wildcards=off&primary_reading=%E3%81%AB%E3%81%A1"),
-            ExpectedStyledSpan(85, 109, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(110, 119, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "counter", linkUrl = null),
-            ExpectedStyledSpan(120, 132, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5952982, hoverText = "colloquial", linkUrl = null),
-            ExpectedStyledSpan(150, 158, bold = false, italic = false, fontSize = 1.04f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(150, 160, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(150, 179, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(159, 160, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "lookup:?query=%E6%97%A5&wildcards=off&primary_reading=%E3%81%AB%E3%81%A1"),
-            ExpectedStyledSpan(161, 179, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
-            ExpectedStyledSpan(180, 187, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "spelling and reading variants", linkUrl = null),
-            ExpectedStyledSpan(218, 224, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://www.edrdg.org/jmwsgi/entr.py?svc=jmdict&q=2856786"),
-            ExpectedStyledSpan(218, 224, bold = false, italic = false, fontSize = 0.7f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null)
+            ExpectedStyledSpan(28, 36, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "suffix", linkUrl = null),
+            ExpectedStyledSpan(37, 49, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5952982, hoverText = "colloquial", linkUrl = null),
+            ExpectedStyledSpan(73, 81, bold = false, italic = false, fontSize = 1.04f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(73, 83, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(73, 108, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(82, 83, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "lookup:?query=%E6%97%A5&wildcards=off&primary_reading=%E3%81%AB%E3%81%A1"),
+            ExpectedStyledSpan(84, 108, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(109, 118, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "counter", linkUrl = null),
+            ExpectedStyledSpan(119, 131, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5952982, hoverText = "colloquial", linkUrl = null),
+            ExpectedStyledSpan(149, 157, bold = false, italic = false, fontSize = 1.04f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(149, 159, bold = false, italic = false, fontSize = 1.3f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(149, 178, bold = false, italic = false, fontSize = 1.0f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(158, 159, bold = false, italic = false, fontSize = 1.3f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "lookup:?query=%E6%97%A5&wildcards=off&primary_reading=%E3%81%AB%E3%81%A1"),
+            ExpectedStyledSpan(160, 178, bold = false, italic = false, fontSize = 0.8f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null),
+            ExpectedStyledSpan(179, 186, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -11119018, hoverText = "spelling and reading variants", linkUrl = null),
+            ExpectedStyledSpan(217, 223, bold = false, italic = false, fontSize = 0.7f, foregroundColor = -15043608, textBackgroundColor = 0, hoverText = null, linkUrl = "https://www.edrdg.org/jmwsgi/entr.py?svc=jmdict&q=2856786"),
+            ExpectedStyledSpan(217, 223, bold = false, italic = false, fontSize = 0.7f, foregroundColor = 0, textBackgroundColor = 0, hoverText = null, linkUrl = null)
         )
         // @formatter:on
 
@@ -1686,35 +1686,35 @@ class YomitanRendererTest {
         assertEquals("ひ", result.pronunciation!![0].rubyText)
 
         // Assert body text contains all 6 senses
-        val expectedText = " ⭐   ichi   news2k   JMdict [2026-06-05] \n" +
-                " 1   n \n" +
+        val expectedText = " ⭐   ichi   news2k \n" +
+                " 1   n   JMdict [2026-06-05] \n" +
                 "day\n" +
                 "days\n" +
                 "この服は寒い冬の日には向かない。\n" +
                 "These clothes are not appropriate for a cold winter day.\n" +
-                " 2   n \n" +
+                " 2   n   JMdict [2026-06-05] \n" +
                 "sun\n" +
                 "sunshine\n" +
                 "sunlight\n" +
                 "この部屋はあまり日が当たらない。\n" +
                 "This room does not get much sun.\n" +
-                " 3   n \n" +
+                " 3   n   JMdict [2026-06-05] \n" +
                 "(the) day\n" +
                 "daytime\n" +
                 "daylight\n" +
                 "冬が近づくにつれて日が短くなる。\n" +
                 "The days grow shorter as winter approaches.\n" +
-                " 4   n \n" +
+                " 4   n   JMdict [2026-06-05] \n" +
                 "date\n" +
                 "deadline\n" +
                 "会議の日を決めなさい。\n" +
                 "Fix a date for the meeting.\n" +
-                " 5   n \n" +
+                " 5   n   JMdict [2026-06-05] \n" +
                 "(past) days\n" +
                 "time (e.g. of one's childhood)\n" +
                 "われわれは過ぎし日の事を、必ずしも愛情とは言えないまでも少なくとも一種の憧れを持ってふりかえるのである。\n" +
                 "We look back on days gone by, if not always with affections, at any rate with a kind of wistfulness.\n" +
-                " 6   n \n" +
+                " 6   n   JMdict [2026-06-05] \n" +
                 "case (esp. unfortunate)\n" +
                 "event\n" +
                 "as 〜した日には, 〜と来た日には, etc.\n"
@@ -1794,8 +1794,7 @@ class YomitanRendererTest {
         assertEquals("", result.pronunciation[0].rubyText)
 
         // Assert body text
-        val expectedText = " JMnedict [2025-09-30] \n" +
-                " unclass \n" +
+        val expectedText = " unclass   JMnedict [2025-09-30] \n" +
                 "がお\n" +
                 "こうしょう\n" +
                 "こうじ\n" +
@@ -1804,7 +1803,7 @@ class YomitanRendererTest {
                 "たかじ\n" +
                 "たかつぐ\n" +
                 "たかみね\n" +
-                " surname \n" +
+                " surname   JMnedict [2025-09-30] \n" +
                 "こ\n" +
                 "こう\n" +
                 "こうざき\n" +
@@ -1823,13 +1822,13 @@ class YomitanRendererTest {
                 "たかやな\n" +
                 "たかやなぎ\n" +
                 "たけ\n" +
-                " masc \n" +
+                " masc   JMnedict [2025-09-30] \n" +
                 "こう\n" +
                 "たか\n" +
                 "たかし\n" +
-                " place \n" +
+                " place   JMnedict [2025-09-30] \n" +
                 "たか\n" +
-                " given \n" +
+                " given   JMnedict [2025-09-30] \n" +
                 "まさる\n" +
                 "ひくし\n"
 
@@ -1838,12 +1837,16 @@ class YomitanRendererTest {
         // Assert StyledSpans
         // @formatter:off
         val expectedStyledSpans = listOf(
-            ExpectedStyledSpan(0, 23, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5609780, hoverText = "JMnedict [2025-09-30]\nrev.JMnedict.2025-09-30\nAuthor: yomitan-import\nURL: https://github.com/themoeway/yomitan-import\nTerm Count: 667570", linkUrl = null),
-            ExpectedStyledSpan(24, 33, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -4836742, hoverText = "unclassified name", linkUrl = null),
+            ExpectedStyledSpan(0, 9, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -4836742, hoverText = "unclassified name", linkUrl = null),
+            ExpectedStyledSpan(10, 33, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5609780, hoverText = "JMnedict [2025-09-30]\nrev.JMnedict.2025-09-30\nAuthor: yomitan-import\nURL: https://github.com/themoeway/yomitan-import\nTerm Count: 667570", linkUrl = null),
             ExpectedStyledSpan(71, 80, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -4836742, hoverText = "family or surname", linkUrl = null),
-            ExpectedStyledSpan(157, 163, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -4836742, hoverText = "male given name or forename", linkUrl = null),
-            ExpectedStyledSpan(174, 181, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -4836742, hoverText = "place name", linkUrl = null),
-            ExpectedStyledSpan(185, 192, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -4836742, hoverText = "given name or forename, gender not specified", linkUrl = null)
+            ExpectedStyledSpan(81, 104, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5609780, hoverText = "JMnedict [2025-09-30]\nrev.JMnedict.2025-09-30\nAuthor: yomitan-import\nURL: https://github.com/themoeway/yomitan-import\nTerm Count: 667570", linkUrl = null),
+            ExpectedStyledSpan(181, 187, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -4836742, hoverText = "male given name or forename", linkUrl = null),
+            ExpectedStyledSpan(188, 211, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5609780, hoverText = "JMnedict [2025-09-30]\nrev.JMnedict.2025-09-30\nAuthor: yomitan-import\nURL: https://github.com/themoeway/yomitan-import\nTerm Count: 667570", linkUrl = null),
+            ExpectedStyledSpan(222, 229, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -4836742, hoverText = "place name", linkUrl = null),
+            ExpectedStyledSpan(230, 253, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5609780, hoverText = "JMnedict [2025-09-30]\nrev.JMnedict.2025-09-30\nAuthor: yomitan-import\nURL: https://github.com/themoeway/yomitan-import\nTerm Count: 667570", linkUrl = null),
+            ExpectedStyledSpan(257, 264, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -4836742, hoverText = "given name or forename, gender not specified", linkUrl = null),
+            ExpectedStyledSpan(265, 288, bold = true, italic = false, fontSize = 0.8f, foregroundColor = -1, textBackgroundColor = -5609780, hoverText = "JMnedict [2025-09-30]\nrev.JMnedict.2025-09-30\nAuthor: yomitan-import\nURL: https://github.com/themoeway/yomitan-import\nTerm Count: 667570", linkUrl = null)
         )
         // @formatter:on
 
@@ -1875,38 +1878,38 @@ class YomitanRendererTest {
         // Assert BlockSpans: each reading is a bullet list item (blockType=1, no listMarker)
         // @formatter:off
         val expectedBlockSpans = listOf(
-            ExpectedBlockSpan( 34,  37, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 37,  43, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 43,  47, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 47,  52, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 52,  57, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 57,  61, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 61,  66, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 66,  71, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 81,  83, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 83,  86, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 86,  91, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 91,  94, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 94,  96, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 96,  99, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan( 99, 103, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(103, 108, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(108, 112, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(112, 117, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(117, 122, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(122, 127, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(127, 133, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(133, 138, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(138, 143, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(143, 148, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(148, 154, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(154, 157, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(164, 167, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(167, 170, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(170, 174, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(182, 185, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(193, 197, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
-            ExpectedBlockSpan(197, 201, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(34, 37, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(37, 43, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(43, 47, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(47, 52, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(52, 57, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(57, 61, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(61, 66, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(66, 71, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(105, 107, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(107, 110, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(110, 115, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(115, 118, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(118, 120, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(120, 123, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(123, 127, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(127, 132, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(132, 136, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(136, 141, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(141, 146, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(146, 151, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(151, 157, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(157, 162, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(162, 167, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(167, 172, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(172, 178, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(178, 181, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(212, 215, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(215, 218, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(218, 222, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(254, 257, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(289, 293, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
+            ExpectedBlockSpan(293, 297, blockType = 1, listMarker = null, backgroundColor = 0, indentLevel = 0),
         )
         // @formatter:on
 
@@ -2007,8 +2010,8 @@ class YomitanRendererTest {
             "A tag span should cover exactly the dictionary name in: ${body.text}",
             tags!!.any { body.text.substring(it.startIndex, it.endIndex) == "test-dict" }
         )
-        // The badges are separated by single spaces, with no padding inside them.
-        assertTrue("The badges should not be padded: ${body.text}", body.text.startsWith("n test-dict "))
+        // The term tag's row comes before the dictionary name's, with no padding inside the badges.
+        assertTrue("The badges should not be padded: ${body.text}", body.text.startsWith("n\ntest-dict\n"))
     }
 
     @Test
@@ -2016,6 +2019,6 @@ class YomitanRendererTest {
         val body = renderTaggedTerm(YomitanRenderer(mockDatabase, cssProcessor)).body
 
         assertNull(body.tagSpans)
-        assertTrue("The badges should be padded: ${body.text}", body.text.startsWith(" n   test-dict "))
+        assertTrue("The badges should be padded: ${body.text}", body.text.startsWith(" n \n test-dict \n"))
     }
 }

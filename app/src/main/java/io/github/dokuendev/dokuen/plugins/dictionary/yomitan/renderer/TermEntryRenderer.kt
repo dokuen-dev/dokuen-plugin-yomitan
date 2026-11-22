@@ -18,15 +18,12 @@ import io.github.dokuendev.dokuenreader.dictionary.StyledText
  *
  * 1. Headwords section
  *    - Expression and reading pairs with furigana (RubySpan)
- * 2. Tags section
- *    - Dictionary source badge
- *    - Part-of-speech tags
- *    - Frequency tags
- *    - Popularity tags
- * 3. Definitions section
- *    - For each glossary item
- *    - Parse as structured content
- *    - Apply dictionary-specific CSS
+ *    - The headword's tag list: the term tags, on a row of their own
+ * 2. Frequencies section
+ * 3. Pronunciations section
+ * 4. Definitions section, where each definition has
+ *    - its tag list: the definition tags, then the dictionary name badge
+ *    - its glossary items, parsed as structured content with dictionary-specific CSS
  *
  * TermEntryRenderer is responsible for:
  * - Rendering headwords with furigana (RubySpan)
@@ -163,10 +160,10 @@ class TermEntryRenderer(
 
         // Initialize SpanGenerator for body content
         // This will accumulate text and spans following the template structure:
-        // 1. Headwords section
-        // 2. Tags section
-        // 3. Frequencies section
-        // 4. Definitions section
+        // 1. The headword's tag list (term tags)
+        // 2. Frequencies section
+        // 3. Pronunciations section
+        // 4. Definitions section, starting with the definition tags and the dictionary name
 
         // Render tags with category-based styling
         // Extract termTags and definitionTags from TermEntity
@@ -210,29 +207,12 @@ class TermEntryRenderer(
             ?.filter { it.isNotBlank() }
             ?: emptyList()
 
-        // Combine all tags (term tags + definition tags)
-        val allTagNames = termTagNames + definitionTagNames
-
         // Create a map of tag names to TagMetaEntity for quick lookup
         val tagMap = tagMetaList.associateBy { it.name }
-
-        // Render each tag as a space-padded styled badge
-        TagRenderer.appendTagBadges(allTagNames, tagMap, spanGenerator)
-
-        // Render the dictionary name badge
         val dictHoverText = TagRenderer.buildDictionaryHoverText(dictionaryEntity)
-        TagRenderer.appendTagBadge(
-            termEntity.dictionary,
-            TagRenderer.getCategoryColor("dictionary"),
-            dictHoverText,
-            spanGenerator
-        )
 
-        // Append space separator after the dictionary name badge
-        spanGenerator.appendText(" ")
-
-        // Add newline after tags section
-        spanGenerator.newline()
+        // The term tags are the headword's tag list, which comes before the frequencies.
+        appendTermTagRow(termTagNames, tagMap)
 
         // Render frequencies with dictionary source labels
         // Extract frequency information from TermMetaEntity list
@@ -259,6 +239,9 @@ class TermEntryRenderer(
         val frequencyEntries = termMetaList.filter { it.mode == "freq" }
         appendFrequencySection(frequencyEntries, termEntity.expression, termEntity.reading)
         PronunciationRenderer(spanGenerator).append(pronunciations, termEntity.reading)
+
+        // The definition starts with its tags and the dictionary name.
+        appendDefinitionTagRow(definitionTagNames, tagMap, termEntity.dictionary, dictHoverText)
 
         // Render definitions using StructuredContentRenderer
         // Parse glossary JSON array from TermEntity
@@ -438,17 +421,10 @@ class TermEntryRenderer(
 
         val tagMap = tagMetaList.associateBy { it.name }
 
-        TagRenderer.appendTagBadges(termTagNames, tagMap, spanGenerator)
-
-        // Render the dictionary name badge once at the top
         val dictHoverText = TagRenderer.buildDictionaryHoverText(dictionaryEntity)
-        TagRenderer.appendTagBadge(
-            primaryTerm.dictionary,
-            TagRenderer.getCategoryColor("dictionary"),
-            dictHoverText,
-            spanGenerator
-        )
-        spanGenerator.newline()
+
+        // The term tags are the headword's tag list, which comes before the frequencies.
+        appendTermTagRow(termTagNames, tagMap)
 
         // Frequencies section
         val frequencyEntries = termMetaList.filter { it.mode == "freq" }
@@ -465,27 +441,13 @@ class TermEntryRenderer(
                 }
             }
 
-            // Render definition-level tags (e.g. "1", "n", etc.) + dictionary badge
+            // Each definition starts with its tags and the dictionary name. The original shows
+            // the dictionary name on every definition, even when it repeats the previous one's.
             val definitionTagNames = termEntity.definitionTags
                 ?.split(' ')
                 ?.filter { it.isNotBlank() }
                 ?: emptyList()
-
-            // Exclude dictionary name badge from definition tags as it is rendered once at the top
-            val allDefTags = definitionTagNames
-
-            for ((index, tagName) in allDefTags.withIndex()) {
-                val isDict = (tagName == termEntity.dictionary)
-                val tagMeta = if (isDict) null else tagMap[tagName]
-                val category = if (isDict) "dictionary" else (tagMeta?.category ?: "")
-                val hover = if (isDict) dictHoverText else tagMeta?.notes?.takeIf { it.isNotBlank() }
-                TagRenderer.appendTagBadge(tagName, TagRenderer.getCategoryColor(category), hover, spanGenerator)
-                // Add space between badges, but not after the last one
-                if (index < allDefTags.size - 1) {
-                    spanGenerator.appendText(" ")
-                }
-            }
-            spanGenerator.newline()
+            appendDefinitionTagRow(definitionTagNames, tagMap, termEntity.dictionary, dictHoverText)
 
             // Render glossary of this term entity
             val glossaryArray = try {
@@ -627,6 +589,39 @@ class TermEntryRenderer(
     }
 
     /**
+     * Appends the headword's tag list (term-entry-template's `headword-list-tag-list`): the
+     * [tagNames]' badges on a row of their own, or nothing when there are none.
+     */
+    private fun appendTermTagRow(tagNames: List<String>, tagMap: Map<String, TagMetaEntity>) {
+        if (tagNames.isEmpty()) return
+        TagRenderer.appendTagBadges(tagNames, tagMap, spanGenerator)
+        spanGenerator.newline()
+    }
+
+    /**
+     * Appends a definition's tag list (definition-item-template's `definition-tag-list`): the
+     * [tagNames]' badges, then the [dictionary] name badge, on one row.
+     */
+    private fun appendDefinitionTagRow(
+        tagNames: List<String>,
+        tagMap: Map<String, TagMetaEntity>,
+        dictionary: String,
+        dictionaryHoverText: String?
+    ) {
+        TagRenderer.appendTagBadges(tagNames, tagMap, spanGenerator)
+        if (tagNames.isNotEmpty()) {
+            spanGenerator.appendText(" ")
+        }
+        TagRenderer.appendTagBadge(
+            dictionary,
+            TagRenderer.getCategoryColor("dictionary"),
+            dictionaryHoverText,
+            spanGenerator
+        )
+        spanGenerator.newline()
+    }
+
+    /**
      * Render the frequency section: one badge per dictionary that has frequency data for
      * this headword.
      *
@@ -655,9 +650,10 @@ class TermEntryRenderer(
                 expression,
                 reading
             )
+        if (groupedBadges.isEmpty()) return
 
-        for (badge in groupedBadges) {
-            if (spanGenerator.getCurrentIndex() > 0) {
+        for ((index, badge) in groupedBadges.withIndex()) {
+            if (index > 0) {
                 spanGenerator.appendText(" ")
             }
 

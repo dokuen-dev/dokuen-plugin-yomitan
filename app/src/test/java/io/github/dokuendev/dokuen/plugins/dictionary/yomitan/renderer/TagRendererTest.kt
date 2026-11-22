@@ -53,7 +53,7 @@ class TagRendererTest {
         TagRenderer.appendTagBadges(listOf("n", "vt"), emptyMap(), generator)
         val text = generator.build()
 
-        assertEquals("n vt ", text.text)
+        assertEquals("n vt", text.text)
         assertEquals(listOf(0 to 1, 2 to 4), text.tagSpans!!.map { it.startIndex to it.endIndex })
     }
 

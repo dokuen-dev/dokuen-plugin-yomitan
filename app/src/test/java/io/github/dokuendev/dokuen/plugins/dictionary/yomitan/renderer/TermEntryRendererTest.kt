@@ -1401,4 +1401,71 @@ class TermEntryRendererTest {
         assertEquals(TagRenderer.getCategoryColor("frequent"), badge(" news:1 ").style.textBackgroundColor)
         assertEquals("Frequent", badge(" news:1 ").style.hoverText)
     }
+
+    private fun frequency(dictionary: String, data: String) =
+        TermMetaEntity(dictionary = dictionary, expression = "日本", mode = "freq", data = data)
+
+    private fun nativeRenderer(): TermEntryRenderer {
+        val spanGenerator = SpanGenerator(nativeTags = true)
+        return TermEntryRenderer(StructuredContentRenderer(CssProcessor(), spanGenerator), spanGenerator)
+    }
+
+    @Test
+    fun `the term tags, frequencies, and definition tags follow the original's order`() {
+        // As in the original's term-entry-template: the headword's tag list, then the
+        // frequencies, then each definition, which starts with its definition tags and the
+        // dictionary name.
+        val termEntity = createTestTermEntity().copy(termTags = "ichi1", definitionTags = "n")
+
+        val body = nativeRenderer().render(
+            termEntity, emptyList(), listOf(frequency("JPDB", "120310"), frequency("BCCWJ", "7"))
+        ).body
+
+        assertEquals("ichi1\nJPDB120310 BCCWJ7\nn test-dictionary\nJapan\n", body.text)
+    }
+
+    @Test
+    fun `without term tags the frequencies start the body`() {
+        val termEntity = createTestTermEntity().copy(definitionTags = "n")
+
+        val body = nativeRenderer().render(termEntity, emptyList(), listOf(frequency("JPDB", "120310"))).body
+
+        assertEquals("JPDB120310\nn test-dictionary\nJapan\n", body.text)
+    }
+
+    @Test
+    fun `frequency rows for another reading do not leave a blank line`() {
+        val termEntity = createTestTermEntity().copy(definitionTags = "n")
+        val otherReadingFreq = frequency("JPDB", """{"reading":"にっぽん","frequency":100}""")
+
+        val body = nativeRenderer().render(termEntity, emptyList(), listOf(otherReadingFreq)).body
+
+        assertEquals("n test-dictionary\nJapan\n", body.text)
+    }
+
+    @Test
+    fun `without native tags the rows keep the original's order`() {
+        val spanGenerator = SpanGenerator()
+        val renderer = TermEntryRenderer(StructuredContentRenderer(CssProcessor(), spanGenerator), spanGenerator)
+        val termEntity = createTestTermEntity().copy(termTags = "ichi1", definitionTags = "n")
+
+        val body = renderer.render(termEntity, emptyList(), listOf(frequency("JPDB", "120310"))).body
+
+        assertEquals(" ichi1 \n JPDB  120310 \n n   test-dictionary \nJapan\n", body.text)
+    }
+
+    @Test
+    fun `a grouped entry puts the term tags and frequencies above every definition's tag row`() {
+        val first = createTestTermEntity(glossary = """["Japan"]""").copy(termTags = "ichi1", definitionTags = "n")
+        val second = createTestTermEntity(glossary = """["Japanese"]""").copy(termTags = "ichi1", definitionTags = "adj")
+
+        val body = nativeRenderer().render(
+            listOf(first, second), emptyList(), listOf(frequency("JPDB", "120310"))
+        ).body
+
+        assertEquals(
+            "ichi1\nJPDB120310\nn test-dictionary\nJapan\nadj test-dictionary\nJapanese\n",
+            body.text
+        )
+    }
 }

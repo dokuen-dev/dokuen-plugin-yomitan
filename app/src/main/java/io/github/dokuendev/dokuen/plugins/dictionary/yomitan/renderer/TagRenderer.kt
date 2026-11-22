@@ -141,11 +141,12 @@ object TagRenderer {
     }
 
     /**
-     * Render a list of [TagMetaEntity]-backed tag badges followed by a space separator.
+     * Render a list of [TagMetaEntity]-backed tag badges, separated by single spaces.
      *
      * For each tag name, looks up the corresponding [TagMetaEntity] in [tagMetaMap]
      * to obtain its category and hover text, then delegates to [appendTagBadge].
-     * A single space is appended after each badge (matching the term renderer convention).
+     * Nothing follows the last badge, so a caller that appends another badge on the same row
+     * adds the separating space itself.
      *
      * @param tagNames   Ordered list of tag name strings to render
      * @param tagMetaMap Map from tag name to [TagMetaEntity] for quick lookup
@@ -156,12 +157,14 @@ object TagRenderer {
         tagMetaMap: Map<String, TagMetaEntity>,
         spanGenerator: SpanGenerator
     ) {
-        for (tagName in tagNames) {
+        for ((index, tagName) in tagNames.withIndex()) {
+            if (index > 0) {
+                spanGenerator.appendText(" ")
+            }
             val meta = tagMetaMap[TagNames.base(tagName)]
             val color = getCategoryColor(meta?.category ?: "")
             val hover = meta?.notes?.takeIf { it.isNotBlank() }
             appendTagBadge(tagName, color, hover, spanGenerator)
-            spanGenerator.appendText(" ")
         }
     }
 

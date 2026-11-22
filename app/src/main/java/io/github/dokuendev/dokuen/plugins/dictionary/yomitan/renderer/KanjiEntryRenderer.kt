@@ -123,15 +123,15 @@ class KanjiEntryRenderer(
             kanjiEntity.character
         )
 
-        if (validTagNames.isNotEmpty() || groupedBadges.isNotEmpty() || dictionaryEntity != null) {
+        // As in the original's kanji-entry-template, the tag list (the tags, then the dictionary
+        // name) comes first, and the frequencies follow on a row of their own.
+        if (validTagNames.isNotEmpty() || dictionaryEntity != null) {
             TagRenderer.appendTagBadges(validTagNames, tagMetaMap, spanGenerator)
 
-            for (badge in groupedBadges) {
-                TagRenderer.appendFrequencyBadge(badge.dictionary, spanGenerator)
-                TagRenderer.appendFrequencyValueBadge(badge.values.joinToString(", "), spanGenerator)
-            }
-
             if (dictionaryEntity != null) {
+                if (validTagNames.isNotEmpty()) {
+                    spanGenerator.appendText(" ")
+                }
                 val hoverText = TagRenderer.buildDictionaryHoverText(dictionaryEntity)
                 TagRenderer.appendTagBadge(
                     dictionaryEntity.title,
@@ -140,8 +140,21 @@ class KanjiEntryRenderer(
                     spanGenerator
                 )
             }
-
             spanGenerator.newline()
+        }
+
+        if (groupedBadges.isNotEmpty()) {
+            for ((index, badge) in groupedBadges.withIndex()) {
+                if (index > 0) {
+                    spanGenerator.appendText(" ")
+                }
+                TagRenderer.appendFrequencyBadge(badge.dictionary, spanGenerator)
+                TagRenderer.appendFrequencyValueBadge(badge.values.joinToString(", "), spanGenerator)
+            }
+            spanGenerator.newline()
+        }
+
+        if (validTagNames.isNotEmpty() || groupedBadges.isNotEmpty() || dictionaryEntity != null) {
             spanGenerator.newline()
         }
     }
