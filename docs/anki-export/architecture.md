@@ -201,7 +201,7 @@ has been evicted, the kanji opens normally, but its note has no sentence and its
 character. Internal `?query=` lookups have no sentence to pass on, only their query.
 
 `{conjugation}` names each conjugation undone to reach the headword the way the popup's
-deinflection badge does, by its compact Japanese name (`-せる・させる « -られる « -た` for
+inflection rule chains do, by its compact Japanese name (`-せる・させる « -られる « -た` for
 食べさせられた; see "Deliberate differences"). A dictionary's own rule from a form-of item (see
 `docs/deinflection.md`) that is a conjugation's key uses that conjugation's compact name, and any
 other rule stays as the dictionary wrote it.

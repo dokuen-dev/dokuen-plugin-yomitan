@@ -130,7 +130,6 @@ class FormOfLookupTest {
     private fun YomitanDictionaryPluginService.dictionaryIcon() = getString(R.string.inflection_source_icon_dictionary)
     private fun YomitanDictionaryPluginService.algorithmIcon() = getString(R.string.inflection_source_icon_algorithm)
     private fun YomitanDictionaryPluginService.bothIcon() = getString(R.string.inflection_source_icon_both)
-    private fun YomitanDictionaryPluginService.badge() = getString(R.string.deinflected_badge)
 
     private fun DictionaryResult.entry(headword: String): DictionaryEntry = entries.single { it.headword == headword }
 
@@ -178,7 +177,7 @@ class FormOfLookupTest {
 
         val body = lookup(service, "ゼット").entry("痛い").body.text
 
-        assertTrue(body, body.startsWith("${service.badge()} $d adverbial\n$d continuative stem\n"))
+        assertTrue(body, body.startsWith("$d adverbial\n$d continuative stem\n"))
     }
 
     @Test
@@ -190,7 +189,7 @@ class FormOfLookupTest {
 
         val body = lookup(service, "痛かった").entry("痛い").body.text
 
-        assertTrue(body, body.startsWith("${service.badge()} $a -た\n$d informal past\n"))
+        assertTrue(body, body.startsWith("$a -た\n$d informal past\n"))
     }
 
     @Test
@@ -204,7 +203,7 @@ class FormOfLookupTest {
         // The form-of row's chain is -た then causative. The conjugation path straight to 食べる has
         // the same rules (causative, then -た), so, as the original's _mergeInflectionRuleChains does,
         // the two are one chain, which keeps the conjugation path's order and has source "both".
-        assertTrue(body, body.startsWith("${service.badge()} $b -せる・させる « -た\n"))
+        assertTrue(body, body.startsWith("$b -せる・させる « -た\n"))
         assertTrue(body, !body.contains(service.algorithmIcon() + " "))
     }
 
@@ -215,12 +214,11 @@ class FormOfLookupTest {
         val a = service.algorithmIcon()
         val d = service.dictionaryIcon()
         val b = service.bothIcon()
-        val badge = service.badge()
 
         val itai = lookup(service, "痛かった").entry("痛い")
         assertEquals(
             service.getString(R.string.inflection_source_algorithm),
-            itai.spanAt(badge.length + 1, a.length).style.hoverText
+            itai.spanAt(0, a.length).style.hoverText
         )
         assertEquals(
             service.getString(R.string.inflection_source_dictionary),
@@ -230,7 +228,7 @@ class FormOfLookupTest {
         val taberu = lookup(service, "食べさせた").entry("食べる")
         assertEquals(
             service.getString(R.string.inflection_source_both),
-            taberu.spanAt(badge.length + 1, b.length).style.hoverText
+            taberu.spanAt(0, b.length).style.hoverText
         )
     }
 
@@ -278,7 +276,7 @@ class FormOfLookupTest {
 
         // 痛い also matches by its reading with no rules, and that empty chain is not shown.
         val body = result.entry("痛い").body.text
-        assertTrue(body, body.startsWith("${service.badge()} $d attributive stem\n"))
+        assertTrue(body, body.startsWith("$d attributive stem\n"))
     }
 
     @Test
@@ -300,7 +298,7 @@ class FormOfLookupTest {
         // "potential or passive", and each gives the form-of row's chain.
         assertTrue(
             body,
-            body.startsWith("${service.badge()} $b $passive « visit\n$b $potentialOrPassive « visit\n")
+            body.startsWith("$b $passive « visit\n$b $potentialOrPassive « visit\n")
         )
     }
 
@@ -340,9 +338,9 @@ class FormOfLookupTest {
         // so the two rows are two entries, in dictionary order.
         assertEquals(listOf("書く", "書く"), result.entries.map { it.headword })
         val (godan, wiktionary) = result.entries.map { it.body.text }
-        assertTrue(godan, godan.startsWith("${service.badge()} $a $causative « -た\n$d past causative\n"))
+        assertTrue(godan, godan.startsWith("$a $causative « -た\n$d past causative\n"))
         assertTrue(godan, godan.contains("to write") && !godan.contains("Wiktionary"))
-        assertTrue(wiktionary, wiktionary.startsWith("${service.badge()} $d past causative\n"))
+        assertTrue(wiktionary, wiktionary.startsWith("$d past causative\n"))
         assertTrue(wiktionary, wiktionary.contains("write (Wiktionary)") && !wiktionary.contains("to write"))
     }
 
@@ -375,7 +373,7 @@ class FormOfLookupTest {
 
         assertEquals(listOf("書く", "書く"), result.entries.map { it.headword })
         val (godan, wiktionary) = result.entries.map { it.body.text }
-        assertTrue(godan, godan.startsWith("${service.badge()} $b $causative « -た\n"))
+        assertTrue(godan, godan.startsWith("$b $causative « -た\n"))
         assertTrue(wiktionary, wiktionary.contains("$b -た « $causative\n"))
     }
 
@@ -505,7 +503,6 @@ class FormOfLookupTest {
         // The original does not deinflect wildcard queries (display.js, _getFindDetails), so the
         // lemma reached through いたく has no chain to show. Only the dictionary's name comes
         // before the definition.
-        assertTrue(body, !body.contains(service.badge()))
         assertTrue(body, !body.contains(service.dictionaryIcon()))
         assertEquals(body, dictTitle, body.substringBefore("sore").trim())
     }

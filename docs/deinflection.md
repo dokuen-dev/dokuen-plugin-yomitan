@@ -15,7 +15,8 @@ that a dictionary marks as a form of another word leads to that word's entry in 
 | `parser/FormOf.kt` | Reads a row's glossary once for its form-of items and for whether it holds anything else, which is a definition to show. |
 | `parser/InflectionRuleChains.kt` | The chain type that conjugation paths and form-of items share, its source, and the original's merging of an entry's chains (`_mergeInflectionRuleChains` in `translator.js`). |
 | `scripts/generate_japanese_transforms.mjs` | Writes `JapaneseTransforms.kt`. |
-| `YomitanDictionaryPluginService.kt` | Looks up what the deinflector produces, follows form-of items to their lemmas, and shows the chains above the entry. |
+| `YomitanDictionaryPluginService.kt` | Looks up what the deinflector produces, follows form-of items to their lemmas, and builds the entry's inflection rule chains for the renderer. |
+| `renderer/TermEntryRenderer.kt` | Places the entry's inflection rule chains after its term tags. |
 
 To update the rules to a newer original, run the following with Node from this repository's root:
 
@@ -107,11 +108,13 @@ the dictionary wrote it, with no hover text. `JapaneseDeinflector.userFacingRule
 
 ## How the chain is shown
 
-Above a deinflected entry, a "Deinflected" badge leads the entry's chains, one chain per line. Each
-line starts with the icon of the chain's source, which is the original's (a puzzle piece for the
-algorithm, a book for a dictionary, and both for both, from `.inflection-source-icon` in
-`display.css`), with the original's name for the source as its hover text. A chain whose rules are
-empty, a match with nothing undone, is not shown.
+A deinflected entry shows its chains after its term tags, or first when it has none, as the
+original lists them after the headword's tags. They are one chain per line, in the entry's text
+size and the original's `--reason-text-color`. Each line starts with the icon of the chain's
+source, which is the original's (a puzzle piece for the algorithm, a book for a dictionary, and
+both for both, from `.inflection-source-icon` in `display.css`), with the original's name for the
+source as its hover text. A chain whose rules are empty, a match with nothing undone, is not
+shown.
 
 The conjugations undone are shown innermost first, joined with `«`, as in the original:
 食べさせられた shows `-せる・させる « -られる « -た`. Each name has the original's English
@@ -139,8 +142,6 @@ here: every Kansai-ben conjugation is `関西弁`.
   (`partsOfSpeechFilter`, on by default); this port has no such setting.
 - **Dictionary deinflections are always on.** The original lets them be turned off per dictionary
   (`useDeinflections`, on by default); this port has no such setting.
-- **The "Deinflected" badge is this port's own.** The original shows only the chains, each led by
-  its source's icon.
 - **A malformed form-of item has no rules.** The original spreads a rule list given as a string into
   its characters, so `["x", "past"]` gives the rules `p`, `a`, `s`, and `t`. An item with no rule
   list makes a deinflected lookup throw (`translator.js:443-446`). A wildcard query has no
@@ -152,6 +153,15 @@ here: every Kansai-ben conjugation is `関西弁`.
   `backend.js:2747`, where `deinflect` defaults to true). This port matches the query only as
   written, whether or not it has a wildcard, so `?query=いたく` gives 痛い with only its
   dictionary chains (`adverbial` and `continuative stem`), while the original also shows `-く`.
+- **Conjugations use compact Japanese names.** The original shows English rule names by default
+  (`potential or passive`, from `getUserFacingInflectionRules`) and switches to Japanese names
+  (`～れる`) only when its interface is in Japanese. This port always uses the Japanese names with
+  `-` in place of `～` (`-れる`), falling back to the English name when there is no Japanese one,
+  to keep chains compact on a phone screen.
+- **Inflection rule chains sit on their own lines below the term tags.** The original lays out
+  `.headword-list-tag-list` and `.inflection-rule-chains` inline on the headword's line (inside
+  `.headword-list-details`). Because Dokuen draws the headword outside the entry's body, the chains
+  appear on their own lines (one chain per line) right after the term tag row.
 
 ## Tests
 

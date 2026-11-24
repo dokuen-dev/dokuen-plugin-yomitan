@@ -1234,21 +1234,16 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 val styles = cache.styles(primaryMatch.term.dictionary)
 
                 val terms = itemGroup.map { it.term }
+                val isFirstBlock = renderedEntries.isEmpty()
                 val entry = renderer.renderTermEntries(
                     terms,
                     styles,
                     activeDictionaries,
                     cache,
-                    showPronunciations = renderedEntries.isEmpty()
+                    showPronunciations = isFirstBlock,
+                    inflectionRuleChains = if (isFirstBlock) inflectionRuleChainText(sortedItems.mergedChains()) else null
                 )
-
-                val chains = itemGroup.mergedChains()
-                val finalEntry = if (chains.any { it.rules.isNotEmpty() }) {
-                    decorateDeinflection(entry, chains)
-                } else {
-                    entry
-                }
-                renderedEntries.add(finalEntry)
+                renderedEntries.add(entry)
             }
 
             val mergedEntry = mergeDictionaryEntries(
@@ -1707,37 +1702,21 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
     )
 
     /**
-     * Puts the "Deinflected" badge and every non-empty chain in [chains] above [entry]'s body, one
-     * chain per line, each led by the icon of its source, as the original's inflection rule chains.
+     * The lines of every non-empty chain in [chains], one chain per line, each led by the icon of
+     * its source, as the original's inflection rule chains. Null when every chain is empty. The
+     * renderer puts them after the entry's term tags.
      */
     @VisibleForTesting
-    internal fun decorateDeinflection(
-        entry: DictionaryEntry,
-        chains: List<InflectionRuleChain>
-    ): DictionaryEntry {
-        val badgeText = getString(R.string.deinflected_badge)
-        val builder = StringBuilder(badgeText)
+    internal fun inflectionRuleChainText(chains: List<InflectionRuleChain>): StyledText? {
+        if (chains.none { it.rules.isNotEmpty() }) return null
+        val builder = StringBuilder()
 
-        val badgeBgColor = if (isDarkMode) 0xFFB07F39.toInt() else 0xFFF57C00.toInt()
-        val badgeFgColor = if (isDarkMode) 0xFFF1F1F1.toInt() else 0xFFFFFFFF.toInt()
-        val notesFgColor = if (isDarkMode) 0xFF888888.toInt() else 0xFF666666.toInt()
-
-        val badgeSpan = StyledSpan(
-            startIndex = 0,
-            endIndex = badgeText.length,
-            style = InlineStyle(
-                bold = true,
-                fontSize = 0.75f,
-                foregroundColor = badgeFgColor,
-                textBackgroundColor = badgeBgColor
-            )
-        )
+        // The original's .inflection-rule-chain is in the entry's text size, in
+        // --reason-text-color (material.css's --text-color-light3).
+        val reasonColor = if (isDarkMode) 0xFF888888.toInt() else 0xFF777777.toInt()
 
         val newSpans = mutableListOf<StyledSpan>()
-        newSpans.add(badgeSpan)
 
-        // The badge and a space lead the first line, and each chain's line starts with its icon.
-        builder.append(" ")
         for (chain in chains) {
             val rules = chain.rules
             if (rules.isEmpty()) continue
@@ -1749,9 +1728,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                     startIndex = iconStart,
                     endIndex = builder.length,
                     style = InlineStyle(
-                        italic = true,
-                        fontSize = 0.75f,
-                        foregroundColor = notesFgColor,
+                        foregroundColor = reasonColor,
                         hoverText = chain.source.hoverText()
                     )
                 )
@@ -1779,9 +1756,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                         startIndex = spanStart,
                         endIndex = spanEnd,
                         style = InlineStyle(
-                            italic = true,
-                            fontSize = 0.75f,
-                            foregroundColor = notesFgColor,
+                            foregroundColor = reasonColor,
                             hoverText = description
                         )
                     )
@@ -1791,58 +1766,7 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             builder.append("\n")
         }
 
-        val deinflectBadgeText = builder.toString()
-        val shift = deinflectBadgeText.length
-
-        val oldText = entry.body.text
-        val newText = deinflectBadgeText + oldText
-
-        entry.body.styledSpans?.forEach { span ->
-            newSpans.add(StyledSpan(span.startIndex + shift, span.endIndex + shift, span.style))
-        }
-
-        val newRubySpans = mutableListOf<RubySpan>()
-        entry.body.rubySpans?.forEach { ruby ->
-            newRubySpans.add(
-                RubySpan(
-                    ruby.startIndex + shift,
-                    ruby.endIndex + shift,
-                    ruby.rubyText
-                )
-            )
-        }
-
-        val newBlockSpans = mutableListOf<BlockSpan>()
-        entry.body.blockSpans?.forEach { span ->
-            newBlockSpans.add(
-                BlockSpan(
-                    span.startIndex + shift,
-                    span.endIndex + shift,
-                    span.blockType,
-                    span.indentLevel,
-                    span.listMarker,
-                    span.backgroundColor
-                )
-            )
-        }
-
-        val newPitchAccentSpans = entry.body.pitchAccentSpans?.map { it.shiftedBy(shift) }
-        val newTagSpans = entry.body.tagSpans?.map { it.shiftedBy(shift) }
-
-        return DictionaryEntry(
-            headword = entry.headword,
-            pronunciation = entry.pronunciation,
-            headwordSpans = entry.headwordSpans,
-            body = StyledText(
-                text = newText,
-                blockSpans = if (newBlockSpans.isEmpty()) null else newBlockSpans.toTypedArray(),
-                styledSpans = newSpans.toTypedArray(),
-                rubySpans = newRubySpans.toTypedArray(),
-                pitchAccentSpans = newPitchAccentSpans?.toTypedArray(),
-                tagSpans = newTagSpans?.toTypedArray()
-            ),
-            displayFlags = entry.displayFlags
-        )
+        return StyledText(text = builder.toString(), styledSpans = newSpans.toTypedArray())
     }
 
     private fun parseQueryParams(queryStr: String): Map<String, String> {

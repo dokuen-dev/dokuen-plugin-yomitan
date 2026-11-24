@@ -208,13 +208,17 @@ class YomitanRenderer(
     /**
      * @param showPronunciations whether to add the pronunciation section. The service passes true
      * only for an entry's first block, so the section appears once per entry.
+     * @param inflectionRuleChains the lines of the entry's inflection rule chains, or null (see
+     * [TermEntryRenderer.render]). The service passes them only for an entry's first block, so
+     * they appear once per entry.
      */
     suspend fun renderTermEntries(
         termEntities: List<TermEntity>,
         dictionaryStyles: String,
         activeDictionaries: List<String>,
         cache: LookupRenderCache? = null,
-        showPronunciations: Boolean = true
+        showPronunciations: Boolean = true,
+        inflectionRuleChains: StyledText? = null
     ): DictionaryEntry {
         if (termEntities.isEmpty()) {
             return DictionaryEntry("", null, null, StyledText("", null, null, null))
@@ -277,7 +281,9 @@ class YomitanRenderer(
 
         // Delegate to TermEntryRenderer for grouped template rendering
         return try {
-            termEntryRenderer.render(termEntities, tagMetaList, termMetaList, dictionaryEntity, pronunciations)
+            termEntryRenderer.render(
+                termEntities, tagMetaList, termMetaList, dictionaryEntity, pronunciations, inflectionRuleChains
+            )
         } catch (e: Exception) {
             // Wrap any rendering errors with diagnostic information
             throw RenderingException(

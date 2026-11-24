@@ -16,7 +16,7 @@ definitions.
 | `renderer/PronunciationRenderer.kt` | Writes the section, following the pronunciation templates in `templates-display.html`, the list styles in `display.css`, `_createGroupedPronunciation` and `_createPronunciationPitchAccent` in `display-generator.js`, and `createPronunciationText` and `createPronunciationDownstepPosition` in `pronunciation-generator.js`. |
 | `renderer/SpanGenerator.kt` | Collects the `PitchAccentSpan`s with the entry's other spans and checks them when the entry is built. |
 | `renderer/YomitanRenderer.kt` | Loads a headword's rows and the tags of every dictionary they come from and hands the groups to `TermEntryRenderer`, which places the section. |
-| `YomitanDictionaryPluginService.kt` | Shows the section once per entry and keeps the spans in place when it merges entries, adds the "Deinflected" chains above an entry, or adds or relabels its Anki links. |
+| `YomitanDictionaryPluginService.kt` | Shows the section once per entry and keeps the spans in place when it merges entries, builds an entry's inflection rule chains, or adds or relabels its Anki links. |
 
 ## Where the data comes from
 
@@ -172,7 +172,7 @@ default Anki templates print them. "Pronunciation markers" in
 `JapanesePitchTest` checks the ported functions, `PronunciationsTest` the reading and grouping of
 rows, and `PronunciationRendererTest` the layout, text, and spans. `PronunciationLookupTest` looks
 up entries through the service and checks that the spans stay on the kana when an entry's blocks are
-merged and when its "Deinflected" chains are added. `AnkiExecutionTest` checks the same when Anki
+merged and when it has inflection rule chains. `AnkiExecutionTest` checks the same when Anki
 links are added and relabeled, and that the Anki markers take a pronunciation's tags from its own
 dictionary. `ExampleDictionariesE2ETest` imports real pitch accent and IPA dictionaries when they
 are available, as described in its header.

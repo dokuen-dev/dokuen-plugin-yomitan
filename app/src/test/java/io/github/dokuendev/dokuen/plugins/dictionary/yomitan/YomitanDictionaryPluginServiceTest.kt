@@ -586,6 +586,108 @@ class YomitanDictionaryPluginServiceTest {
     }
 
     @Test
+    fun `a deinflected entry shows its term tags before its inflection rule chain`() {
+        runBlocking {
+            val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
+            service.onInitialize(Bundle().apply {
+                putString(PluginHostConfigKeys.UI_THEME, "light")
+                putString(PluginHostConfigKeys.HOST_SDK_VERSION, "0.11.0")
+                putString("active_dictionary", dictTitle)
+            })
+            withContext(Dispatchers.IO) {
+                db.termDao().bulkAdd(
+                    listOf(
+                        TermEntity(
+                            dictionary = dictTitle,
+                            expression = "食べる",
+                            reading = "たべる",
+                            definitionTags = "v1",
+                            rules = "v1",
+                            score = 100.0,
+                            sequence = 12,
+                            termTags = "⭐ ichi1",
+                            glossary = "[\"to eat\"]"
+                        )
+                    )
+                )
+            }
+
+            val entry = service.onLookup("食べた", 0, 3).entries.single { it.headword == "食べる" }
+
+            val icon = service.getString(R.string.inflection_source_icon_algorithm)
+            val body = entry.body.text
+            assertTrue(body, body.startsWith("⭐ ichi1\n$icon -た\nv1 $dictTitle\n"))
+        }
+    }
+
+    @Test
+    fun `a deinflected entry merged from two dictionaries shows its inflection rule chain once`() {
+        runBlocking {
+            val secondDict = "Second Dict"
+            withContext(Dispatchers.IO) {
+                db.dictionaryDao().insertDictionary(
+                    DictionaryEntity(
+                        title = secondDict,
+                        revision = "1.0",
+                        sequenced = true,
+                        version = 3,
+                        importDate = System.currentTimeMillis(),
+                        prefixWildcardsSupported = true,
+                        styles = "",
+                        counts = null,
+                        importSuccess = true
+                    )
+                )
+                db.termDao().bulkAdd(
+                    listOf(
+                        TermEntity(
+                            dictionary = dictTitle,
+                            expression = "食べる",
+                            reading = "たべる",
+                            definitionTags = "v1",
+                            rules = "v1",
+                            score = 100.0,
+                            sequence = 12,
+                            termTags = "⭐",
+                            glossary = "[\"to eat\"]"
+                        ),
+                        TermEntity(
+                            dictionary = secondDict,
+                            expression = "食べる",
+                            reading = "たべる",
+                            definitionTags = "v1",
+                            rules = "v1",
+                            score = 100.0,
+                            sequence = 20,
+                            termTags = "",
+                            glossary = "[\"to consume\"]"
+                        )
+                    )
+                )
+            }
+            app.getSharedPreferences("yomitan_prefs", Application.MODE_PRIVATE).edit()
+                .putString("installed_dictionaries", "$dictTitle,$secondDict")
+                .putString("active_dictionaries", "$dictTitle,$secondDict")
+                .commit()
+
+            val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
+            service.onInitialize(Bundle().apply {
+                putString(PluginHostConfigKeys.UI_THEME, "light")
+                putString(PluginHostConfigKeys.HOST_SDK_VERSION, "0.11.0")
+            })
+
+            val entry = service.onLookup("食べた", 0, 3).entries.single { it.headword == "食べる" }
+
+            val icon = service.getString(R.string.inflection_source_icon_algorithm)
+            val chainLine = "$icon -た"
+            val body = entry.body.text
+            assertTrue(body, body.contains("to eat") && body.contains("to consume"))
+            assertEquals(body, 1, body.windowed(chainLine.length).count { it == chainLine })
+            assertTrue(body, body.startsWith("⭐\n$chainLine\n"))
+        }
+    }
+
+    @Test
     fun testDeinflectionMultiRules() {
         runBlocking {
             val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
@@ -637,9 +739,8 @@ class YomitanDictionaryPluginServiceTest {
             println("-------------------------")
 
             // Innermost rule first, joined with "«", as in the original's inflection rule chain.
-            val badgeText = service.getString(R.string.deinflected_badge)
             val algorithmIcon = service.getString(R.string.inflection_source_icon_algorithm)
-            assertTrue(bodyText, bodyText.startsWith("$badgeText $algorithmIcon -れる « -ます « -た\n"))
+            assertTrue(bodyText, bodyText.startsWith("$algorithmIcon -れる « -ます « -た\n"))
 
             val styledSpans = matched.body.styledSpans
             assertNotNull("styledSpans should not be null", styledSpans)
@@ -720,11 +821,10 @@ class YomitanDictionaryPluginServiceTest {
             val bodyText = matched!!.body.text
             assertTrue(bodyText.contains("to eat"))
 
-            val badgeText = service.getString(R.string.deinflected_badge)
             val algorithmIcon = service.getString(R.string.inflection_source_icon_algorithm)
-            val expectedBadge = "$badgeText $algorithmIcon -た\n"
-            val shift = expectedBadge.length
-            assertTrue(bodyText.startsWith(expectedBadge))
+            val expectedChain = "$algorithmIcon -た\n"
+            val shift = expectedChain.length
+            assertTrue(bodyText.startsWith(expectedChain))
 
             val blockSpans = matched.body.blockSpans
             assertNotNull("blockSpans should not be null", blockSpans)
@@ -758,7 +858,7 @@ class YomitanDictionaryPluginServiceTest {
             }
             println("-------------------------")
 
-            val ruleStart = badgeText.length + 1 + algorithmIcon.length
+            val ruleStart = algorithmIcon.length
             val ruleEnd = ruleStart + 1 + "-た".length
             val ruleSpan = styledSpans.find { span ->
                 span.startIndex == ruleStart && span.endIndex == ruleEnd
@@ -1264,29 +1364,6 @@ class YomitanDictionaryPluginServiceTest {
     }
 
     @Test
-    fun testDeinflectionBadgeKeepsTheEntrysDisplayFlags() {
-        val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
-        runBlocking { service.onInitialize(Bundle().apply { putString(PluginHostConfigKeys.UI_THEME, "light") }) }
-        val entry = DictionaryEntry(
-            headword = "食べる",
-            body = io.github.dokuendev.dokuenreader.dictionary.StyledText("to eat", null, null, null),
-            displayFlags = io.github.dokuendev.dokuenreader.dictionary.FLAG_HEADWORD_STROKE_ORDER
-        )
-        val chain = io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRuleChain(
-            listOf("-ta"),
-            listOf(io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule("-た", null)),
-            io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionSource.ALGORITHM
-        )
-
-        val decorated = service.decorateDeinflection(entry, listOf(chain))
-
-        assertEquals(
-            io.github.dokuendev.dokuenreader.dictionary.FLAG_HEADWORD_STROKE_ORDER,
-            decorated.displayFlags
-        )
-    }
-
-    @Test
     fun `merging entries shifts the tag spans of later entries`() {
         val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
         val first = DictionaryEntry(
@@ -1329,26 +1406,49 @@ class YomitanDictionaryPluginServiceTest {
     }
 
     @Test
-    fun `the deinflection badge shifts the entry's tag spans`() {
+    fun `inflection rule chains have no badge`() {
+        // The original shows only the chains, each led by its source's icon, and no tag of its own.
         val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
         runBlocking { service.onInitialize(Bundle().apply { putString(PluginHostConfigKeys.UI_THEME, "light") }) }
-        val entry = DictionaryEntry(
-            headword = "食べる",
-            body = io.github.dokuendev.dokuenreader.dictionary.StyledText(
-                "v1 to eat",
-                tagSpans = arrayOf(io.github.dokuendev.dokuenreader.dictionary.TagSpan(0, 2, 0xFF565656.toInt()))
-            )
-        )
         val chain = io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRuleChain(
             listOf("-ta"),
             listOf(io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule("-た", null)),
             io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionSource.ALGORITHM
         )
 
-        val decorated = service.decorateDeinflection(entry, listOf(chain))
+        val lines = service.inflectionRuleChainText(listOf(chain))!!
 
-        val tag = decorated.body.tagSpans!!.single()
-        assertEquals("v1", decorated.body.text.substring(tag.startIndex, tag.endIndex))
-        assertEquals(0xFF565656.toInt(), tag.color)
+        val icon = service.getString(R.string.inflection_source_icon_algorithm)
+        assertEquals("$icon -た\n", lines.text)
+        assertTrue(lines.styledSpans!!.all { it.style.textBackgroundColor == 0 })
+    }
+
+    @Test
+    fun `an inflection rule chain is in the entry's text size and the original's reason color`() {
+        // The original's .inflection-rule-chain sets only `color: var(--reason-text-color)`, which
+        // is material.css's --text-color-light3: #777777, or #888888 in the dark theme.
+        for ((theme, color) in listOf("light" to 0xFF777777.toInt(), "dark" to 0xFF888888.toInt())) {
+            val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
+            runBlocking { service.onInitialize(Bundle().apply { putString(PluginHostConfigKeys.UI_THEME, theme) }) }
+            val chain = io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRuleChain(
+                listOf("-ta"),
+                listOf(
+                    io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule("-させる", "causative"),
+                    io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRule("-た", "past")
+                ),
+                io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionSource.ALGORITHM
+            )
+
+            val lines = service.inflectionRuleChainText(listOf(chain))!!
+
+            val chainSpans = lines.styledSpans!!.toList()
+            assertEquals(lines.text, 3, chainSpans.size)
+            for (span in chainSpans) {
+                val text = lines.text.substring(span.startIndex, span.endIndex)
+                assertEquals("$theme '$text'", 1.0f, span.style.fontSize)
+                assertFalse("$theme '$text'", span.style.italic)
+                assertEquals("$theme '$text'", color, span.style.foregroundColor)
+            }
+        }
     }
 }

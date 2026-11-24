@@ -19,14 +19,14 @@ and `kanji-entry-template` in `templates-display.html`, styled by `display.css`)
 A term entry's body starts with these rows, in this order:
 
 1. The term tags (the row's `termTags`), on a row of their own. An entry with none has no row.
-2. The frequencies, one badge pair per frequency dictionary, separated by spaces.
-3. The pronunciations (see `pronunciations.md`).
-4. Each definition, which starts with a row of its definition tags followed by the dictionary's
+2. For a deinflected entry, its inflection rule chains, one per line (see `deinflection.md`).
+3. The frequencies, one badge pair per frequency dictionary, separated by spaces.
+4. The pronunciations (see `pronunciations.md`).
+5. Each definition, which starts with a row of its definition tags followed by the dictionary's
    name, and then its glossary.
 
 An entry grouped from several rows of one dictionary shows the dictionary's name on every
-definition, as the original does with its `compactTags` setting off, which is its default. A
-deinflected entry has its inflection chains above these rows (see `deinflection.md`).
+definition, as the original does with its `compactTags` setting off, which is its default.
 
 A kanji entry's body starts with a row of its tags followed by the dictionary's name, and then a
 row of its frequencies.
@@ -52,6 +52,9 @@ category's color, and a frequency's values are padded and highlighted in a faint
 frequency color.
 
 Badges on one row are separated by single spaces.
+
+On a host that draws tags, every tag-like box in an entry is a `TagSpan`, including the boxes of a
+dictionary's own tags. None is text highlighted with a background color.
 
 Tags that a dictionary writes into its own glossary (such as Jitendex's part-of-speech tags) are
 structured content, sized and colored by the dictionary's stylesheet, not by `TagRenderer`.

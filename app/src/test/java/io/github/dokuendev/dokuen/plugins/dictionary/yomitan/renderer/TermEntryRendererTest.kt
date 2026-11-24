@@ -1468,4 +1468,58 @@ class TermEntryRendererTest {
             body.text
         )
     }
+
+    /** Inflection rule chain lines as the service builds them: one gray span over [text]'s first character. */
+    private fun chainLines(text: String) = io.github.dokuendev.dokuenreader.dictionary.StyledText(
+        text = text,
+        styledSpans = arrayOf(
+            io.github.dokuendev.dokuenreader.dictionary.StyledSpan(
+                0, 1, io.github.dokuendev.dokuenreader.dictionary.InlineStyle(foregroundColor = 0xFF777777.toInt())
+            )
+        )
+    )
+
+    @Test
+    fun `the inflection rule chains come after the term tags and before the frequencies`() {
+        // The original's headword-list-details holds the headword's tag list and then the
+        // inflection-rule-chains list, both before the entry body's frequencies.
+        val termEntity = createTestTermEntity().copy(termTags = "ichi1", definitionTags = "n")
+
+        val body = nativeRenderer().render(
+            listOf(termEntity), emptyList(), listOf(frequency("JPDB", "120310")),
+            inflectionRuleChains = chainLines("* -ta\n")
+        ).body
+
+        assertEquals("ichi1\n* -ta\nJPDB120310\nn test-dictionary\nJapan\n", body.text)
+        val chainSpan = body.styledSpans.single { it.style.foregroundColor == 0xFF777777.toInt() }
+        assertEquals(6 to 7, chainSpan.startIndex to chainSpan.endIndex)
+    }
+
+    @Test
+    fun `without term tags the inflection rule chains start the body`() {
+        val termEntity = createTestTermEntity().copy(definitionTags = "n")
+
+        val body = nativeRenderer().render(
+            listOf(termEntity), emptyList(), listOf(frequency("JPDB", "120310")),
+            inflectionRuleChains = chainLines("* -ta\n")
+        ).body
+
+        assertEquals("* -ta\nJPDB120310\nn test-dictionary\nJapan\n", body.text)
+    }
+
+    @Test
+    fun `a grouped entry puts the inflection rule chains after its term tags`() {
+        val first = createTestTermEntity(glossary = """["Japan"]""").copy(termTags = "ichi1", definitionTags = "n")
+        val second = createTestTermEntity(glossary = """["Japanese"]""").copy(termTags = "ichi1", definitionTags = "adj")
+
+        val body = nativeRenderer().render(
+            listOf(first, second), emptyList(), listOf(frequency("JPDB", "120310")),
+            inflectionRuleChains = chainLines("* -ta\n")
+        ).body
+
+        assertEquals(
+            "ichi1\n* -ta\nJPDB120310\nn test-dictionary\nJapan\nadj test-dictionary\nJapanese\n",
+            body.text
+        )
+    }
 }

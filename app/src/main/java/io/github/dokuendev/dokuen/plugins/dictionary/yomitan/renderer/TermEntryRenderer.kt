@@ -81,20 +81,28 @@ class TermEntryRenderer(
         return render(listOf(termEntity), tagMetaList, termMetaList, dictionaryEntity, pronunciations)
     }
 
+    /**
+     * @param inflectionRuleChains the lines of the entry's inflection rule chains, or null when
+     *   the entry was not reached by undoing an inflection. They follow the term tags, as the
+     *   original's `inflection-rule-chains` list follows the headword's tag list.
+     */
     fun render(
         termEntities: List<TermEntity>,
         tagMetaList: List<TagMetaEntity>,
         termMetaList: List<TermMetaEntity> = emptyList(),
         dictionaryEntity: DictionaryEntity? = null,
-        pronunciations: List<DictionaryPronunciations> = emptyList()
+        pronunciations: List<DictionaryPronunciations> = emptyList(),
+        inflectionRuleChains: StyledText? = null
     ): DictionaryEntry {
         if (termEntities.isEmpty()) {
             return DictionaryEntry("", null, null, StyledText("", null, null, null))
         }
         if (termEntities.size == 1) {
-            return renderSingle(termEntities.first(), tagMetaList, termMetaList, dictionaryEntity, pronunciations)
+            return renderSingle(
+                termEntities.first(), tagMetaList, termMetaList, dictionaryEntity, pronunciations, inflectionRuleChains
+            )
         }
-        return renderGrouped(termEntities, tagMetaList, termMetaList, dictionaryEntity, pronunciations)
+        return renderGrouped(termEntities, tagMetaList, termMetaList, dictionaryEntity, pronunciations, inflectionRuleChains)
     }
 
     private fun renderSingle(
@@ -102,7 +110,8 @@ class TermEntryRenderer(
         tagMetaList: List<TagMetaEntity>,
         termMetaList: List<TermMetaEntity> = emptyList(),
         dictionaryEntity: DictionaryEntity? = null,
-        pronunciations: List<DictionaryPronunciations> = emptyList()
+        pronunciations: List<DictionaryPronunciations> = emptyList(),
+        inflectionRuleChains: StyledText? = null
     ): DictionaryEntry {
         // Basic setup - extract headword and reading
         // This establishes the structure for the fixed template rendering
@@ -196,6 +205,7 @@ class TermEntryRenderer(
 
         // The term tags are the headword's tag list, which comes before the frequencies.
         appendTermTagRow(termTagNames, tagMap)
+        inflectionRuleChains?.let { appendStyledText(it) }
 
         // Render frequencies with dictionary source labels
         // Extract frequency information from TermMetaEntity list
@@ -367,7 +377,8 @@ class TermEntryRenderer(
         tagMetaList: List<TagMetaEntity>,
         termMetaList: List<TermMetaEntity> = emptyList(),
         dictionaryEntity: DictionaryEntity? = null,
-        pronunciations: List<DictionaryPronunciations> = emptyList()
+        pronunciations: List<DictionaryPronunciations> = emptyList(),
+        inflectionRuleChains: StyledText? = null
     ): DictionaryEntry {
         val primaryTerm = termEntities.first()
         val headword = primaryTerm.expression
@@ -408,6 +419,7 @@ class TermEntryRenderer(
 
         // The term tags are the headword's tag list, which comes before the frequencies.
         appendTermTagRow(termTagNames, tagMap)
+        inflectionRuleChains?.let { appendStyledText(it) }
 
         // Frequencies section
         val frequencyEntries = termMetaList.filter { it.mode == "freq" }
@@ -579,6 +591,15 @@ class TermEntryRenderer(
         if (tagNames.isEmpty()) return
         TagRenderer.appendTagBadges(tagNames, tagMap, spanGenerator)
         spanGenerator.newline()
+    }
+
+    /** Appends [text] with its styled spans, which are its only spans. */
+    private fun appendStyledText(text: StyledText) {
+        val start = spanGenerator.getCurrentIndex()
+        spanGenerator.appendText(text.text)
+        text.styledSpans?.forEach { span ->
+            spanGenerator.addStyledSpan(start + span.startIndex, start + span.endIndex, span.style)
+        }
     }
 
     /**

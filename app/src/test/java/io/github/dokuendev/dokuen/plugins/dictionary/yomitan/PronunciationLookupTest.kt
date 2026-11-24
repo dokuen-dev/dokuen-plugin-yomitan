@@ -237,7 +237,7 @@ class PronunciationLookupTest {
     }
 
     @Test
-    fun spanSurvivesDeinflectionBadge() = runBlocking {
+    fun spanSurvivesInflectionRuleChain() = runBlocking {
         insert(
             terms = listOf(term("痛い", "いたい", "[\"sore\"]").copy(rules = "adj-i")),
             metas = listOf(pitch("痛い", "いたい", 2))

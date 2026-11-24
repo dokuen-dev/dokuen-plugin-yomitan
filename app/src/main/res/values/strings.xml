@@ -420,7 +420,6 @@
     <string name="error_no_definitions_found">No definitions found for ‘%1$s’</string>
     <string name="no_kanji_dictionary_title">No kanji dictionary</string>
     <string name="no_kanji_dictionary_body">To look up kanji entries, install a kanji dictionary (such as KANJIDIC) and make sure it’s enabled in the Yomitan settings.</string>
-    <string name="deinflected_badge">"  Deinflected  "</string>
     <string name="inflection_source_icon_dictionary" translatable="false">📖</string>
     <string name="inflection_source_icon_algorithm" translatable="false">🧩</string>
     <string name="inflection_source_icon_both" translatable="false">🧩📖</string>

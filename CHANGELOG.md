@@ -12,6 +12,9 @@
     - Re-ordered tags and frequencies to match desktop order: term tags, then frequencies and
       pronunciations, then each definition with its tags and dictionary name. Kanji entries show
       tags and dictionary name above frequencies. The first frequency is no longer indented.
+    - A deinflected entry's conjugation chains now appear in the entry's text size and gray
+      instead of small italic text, after the term tags instead of above them, and without the
+      "Deinflected" badge.
     - Use dark theme tag colors when the host is in dark mode.
 - All tag-adjacent text (frequency values, pitch accents, and IPA transcriptions) uses the same
   font size as its parent tag.
