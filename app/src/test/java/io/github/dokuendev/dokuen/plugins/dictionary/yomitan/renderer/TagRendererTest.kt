@@ -53,6 +53,50 @@ class TagRendererTest {
     }
 
     @Test
+    fun `a dark theme tag has the original's dark theme colors`() {
+        // display.css's :root[data-theme=dark] block: --tag-popular-background-color is #025caa,
+        // and --tag-text-color is #f1f1f1.
+        val generator = SpanGenerator(nativeTags = true, darkTheme = true)
+        TagRenderer.appendTagBadge("ichi", TagRenderer.getCategoryColor("popular", darkTheme = true), null, generator)
+        val text = generator.build()
+
+        assertEquals(0xFF025CAA.toInt(), text.tagSpans!!.single().color)
+        assertEquals(0xFFF1F1F1.toInt(), text.styledSpans!!.single().style.foregroundColor)
+    }
+
+    @Test
+    fun `a dark theme frequency pair is in the original's dark frequency color`() {
+        val generator = SpanGenerator(nativeTags = true, darkTheme = true)
+        TagRenderer.appendFrequencyBadge("JPDB", generator)
+        TagRenderer.appendFrequencyValueBadge("1234", generator)
+        val text = generator.build()
+
+        assertEquals(listOf(0xFF489148.toInt(), 0xFF489148.toInt()), text.tagSpans!!.map { it.color })
+    }
+
+    @Test
+    fun `every category has the original's colors in each theme`() {
+        // display.css's --tag-*-background-color variables, in :root and :root[data-theme=dark].
+        val expected = mapOf(
+            "name" to (0xFFB6327A to 0xFF992A67),
+            "expression" to (0xFFF0AD4E to 0xFFB07F39),
+            "popular" to (0xFF0275D8 to 0xFF025CAA),
+            "frequent" to (0xFF5BC0DE to 0xFF4490A7),
+            "archaism" to (0xFFD9534F to 0xFFB04340),
+            "dictionary" to (0xFFAA66CC to 0xFF9057AD),
+            "frequency" to (0xFF5CB85C to 0xFF489148),
+            "partOfSpeech" to (0xFF565656 to 0xFF565656),
+            "search" to (0xFF8A8A91 to 0xFF69696E),
+            "pronunciation-dictionary" to (0xFF6640BE to 0xFF6640BE),
+            "" to (0xFF8A8A91 to 0xFF69696E)
+        )
+        for ((category, colors) in expected) {
+            assertEquals(category, colors.first.toInt(), TagRenderer.getCategoryColor(category, darkTheme = false))
+            assertEquals(category, colors.second.toInt(), TagRenderer.getCategoryColor(category, darkTheme = true))
+        }
+    }
+
+    @Test
     fun `native tag badges are separated by spaces`() {
         val generator = SpanGenerator(nativeTags = true)
         TagRenderer.appendTagBadges(listOf("n", "vt"), emptyMap(), generator)

@@ -1396,9 +1396,9 @@ class TermEntryRendererTest {
         val body = renderer.render(termEntity, tagMetaList).body
 
         fun badge(text: String) = body.styledSpans.single { body.text.substring(it.startIndex, it.endIndex) == text }
-        assertEquals(TagRenderer.getCategoryColor("partOfSpeech"), badge(" v5r:archaic ").style.textBackgroundColor)
+        assertEquals(TagRenderer.getCategoryColor("partOfSpeech", darkTheme = false), badge(" v5r:archaic ").style.textBackgroundColor)
         assertEquals("Godan verb", badge(" v5r:archaic ").style.hoverText)
-        assertEquals(TagRenderer.getCategoryColor("frequent"), badge(" news:1 ").style.textBackgroundColor)
+        assertEquals(TagRenderer.getCategoryColor("frequent", darkTheme = false), badge(" news:1 ").style.textBackgroundColor)
         assertEquals("Frequent", badge(" news:1 ").style.hoverText)
     }
 

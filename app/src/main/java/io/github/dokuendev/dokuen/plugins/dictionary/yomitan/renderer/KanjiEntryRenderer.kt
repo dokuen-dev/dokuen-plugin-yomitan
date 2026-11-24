@@ -135,7 +135,7 @@ class KanjiEntryRenderer(
                 val hoverText = TagRenderer.buildDictionaryHoverText(dictionaryEntity)
                 TagRenderer.appendTagBadge(
                     dictionaryEntity.title,
-                    TagRenderer.getCategoryColor("dictionary"),
+                    TagRenderer.getCategoryColor("dictionary", spanGenerator.darkTheme),
                     hoverText,
                     spanGenerator
                 )

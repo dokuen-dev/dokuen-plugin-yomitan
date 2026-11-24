@@ -20,8 +20,10 @@ import io.github.dokuendev.dokuenreader.dictionary.TagSpan
  * @property nativeTags True when the host draws tag spans (SDK 0.11.0 or newer). The renderers
  *   then mark tags with [addTagSpan], and otherwise they draw tags as highlighted text padded
  *   with spaces.
+ * @property darkTheme True when the host uses its dark theme, so tags take the original's dark
+ *   theme colors (see [TagRenderer.getCategoryColor]).
  */
-class SpanGenerator(val nativeTags: Boolean = false) {
+class SpanGenerator(val nativeTags: Boolean = false, val darkTheme: Boolean = false) {
     /**
      * StringBuilder for accumulating text content.
      */

@@ -194,7 +194,8 @@ class AnkiExecutionTest {
         language: String? = null,
         hostSdkVersion: String? = "0.8.0",
         http: AnkiHttp = FakeAnkiHttp(),
-        online: Boolean = true
+        online: Boolean = true,
+        theme: String = "light"
     ): YomitanDictionaryPluginService {
         AnkiSettingsStore.save(app, settings)
         val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
@@ -202,7 +203,7 @@ class AnkiExecutionTest {
         service.ankiHttp = http
         service.hasInternetConnection = { online }
         service.onInitialize(Bundle().apply {
-            putString(PluginHostConfigKeys.UI_THEME, "light")
+            putString(PluginHostConfigKeys.UI_THEME, theme)
             language?.let { putString(PluginHostConfigKeys.LANGUAGE, it) }
             hostSdkVersion?.let { putString(PluginHostConfigKeys.HOST_SDK_VERSION, it) }
         })
@@ -2340,6 +2341,21 @@ class AnkiExecutionTest {
 
         assertTrue(addPayloads(entry).isNotEmpty())
         assertTrue(tagSpanTexts(entry).toString(), dictTitle in tagSpanTexts(entry))
+    }
+
+    @Test
+    fun tagsFollowTheHostsDarkTheme() = runBlocking {
+        val service = newService(settings(), mockClient(), hostSdkVersion = "0.11.0", theme = "dark")
+
+        val entry = lookup(service, "痛い").entries.single { it.headword == "痛い" }
+
+        // The dictionary's name is also the title of its pronunciation badge, which is #6640be in
+        // both themes, so only the dictionary color is checked.
+        val colors = entry.body.tagSpans!!.filter {
+            entry.body.text.substring(it.startIndex, it.endIndex) == dictTitle
+        }.map { it.color }
+        assertTrue(colors.toString(), 0xFF9057AD.toInt() in colors)
+        assertTrue(colors.toString(), 0xFFAA66CC.toInt() !in colors)
     }
 
     @Test

@@ -33,7 +33,7 @@ class PronunciationRenderer(private val spanGenerator: SpanGenerator) {
             val groupStart = spanGenerator.getCurrentIndex()
             TagRenderer.appendTagBadge(
                 group.dictionary,
-                TagRenderer.getCategoryColor("pronunciation-dictionary"),
+                TagRenderer.getCategoryColor("pronunciation-dictionary", spanGenerator.darkTheme),
                 group.dictionary,
                 spanGenerator
             )
@@ -74,7 +74,7 @@ class PronunciationRenderer(private val spanGenerator: SpanGenerator) {
         for (tag in pronunciation.tags) {
             TagRenderer.appendTagBadge(
                 tag.name,
-                TagRenderer.getCategoryColor(tag.category),
+                TagRenderer.getCategoryColor(tag.category, spanGenerator.darkTheme),
                 tag.notes.takeIf { it.isNotBlank() },
                 spanGenerator
             )

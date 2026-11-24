@@ -433,7 +433,8 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
             renderer = YomitanRenderer(
                 db,
                 cssProcessor,
-                nativeTags = hostDrawsTags(config?.getString(PluginHostConfigKeys.HOST_SDK_VERSION))
+                nativeTags = hostDrawsTags(config?.getString(PluginHostConfigKeys.HOST_SDK_VERSION)),
+                darkTheme = isDarkMode
             )
 
             val prefs = applicationContext.getSharedPreferences("yomitan_prefs", MODE_PRIVATE)

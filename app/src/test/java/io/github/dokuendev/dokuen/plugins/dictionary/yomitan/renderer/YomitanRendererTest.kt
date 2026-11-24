@@ -1950,6 +1950,16 @@ class YomitanRendererTest {
     }
 
     @Test
+    fun `in the dark theme the dictionary name is in the original's dark dictionary color`() = runBlocking {
+        val body = renderTaggedTerm(
+            YomitanRenderer(mockDatabase, cssProcessor, nativeTags = true, darkTheme = true)
+        ).body
+
+        val tag = body.tagSpans!!.single { body.text.substring(it.startIndex, it.endIndex) == "test-dict" }
+        assertEquals(0xFF9057AD.toInt(), tag.color)
+    }
+
+    @Test
     fun `without native tags the dictionary name is padded`() = runBlocking {
         val body = renderTaggedTerm(YomitanRenderer(mockDatabase, cssProcessor)).body
 

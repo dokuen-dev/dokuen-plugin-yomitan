@@ -165,35 +165,18 @@ class TermEntryRenderer(
         // 3. Pronunciations section
         // 4. Definitions section, starting with the definition tags and the dictionary name
 
-        // Render tags with category-based styling
-        // Extract termTags and definitionTags from TermEntity
-        // Match tags against TagMetaEntity list to get categories
-        // Apply Yomitan internal CSS styling based on category (partOfSpeech, frequency, popular, archaism, etc.)
-        // Create styled badge text with white text on colored background
-        // Map tag categories to InlineStyle with specific colors
-        //
-        // Reference: yomitan/ext/js/display/display-generator.js::_createTag
-        // Reference: yomitan/ext/css/display.css (tag category colors)
-        //
-        // Tag categories and their colors from display.css:
-        // - partOfSpeech: #565656 (gray)
-        // - archaism: #d9534f (brown/red)
-        // - popular: #0275d8 (blue)
-        // - frequency: #5cb85c (green)
-        // - name: #b6327a (magenta)
-        // - expression: #f0ad4e (orange)
-        // - dictionary: #aa66cc (purple)
-        // - search: #8a8a91 (gray)
-        // - frequent: #5bc0de (cyan)
-        // - pronunciation-dictionary: #6640be (purple)
-        //
         // Tag rendering approach:
         // 1. Extract space-separated tag names from termTags and definitionTags
         // 2. Look up each tag in tagMetaList to find its category
-        // 3. Apply category-based background color
-        // 4. Use white text color (#ffffff) for all tags
+        // 3. Use the category's background color for the current theme (TagRenderer.getCategoryColor)
+        // 4. Use display.css's tag text color for the current theme (#ffffff, or #f1f1f1 in the dark
+        //    theme)
         // 5. Use the smaller tag font size (TagRenderer.TAG_FONT_SIZE)
-        // 6. Create StyledSpan for each tag badge
+        // 6. Draw each badge with TagRenderer, as a TagSpan when the host draws tags and as padded,
+        //    highlighted text otherwise
+        //
+        // Reference: yomitan/ext/js/display/display-generator.js::_createTag
+        // Reference: yomitan/ext/css/display.css (tag colors, in :root and :root[data-theme=dark])
 
         // Extract termTags (term-level tags like "news", "ichi1")
         val termTagNames = termEntity.termTags
@@ -614,7 +597,7 @@ class TermEntryRenderer(
         }
         TagRenderer.appendTagBadge(
             dictionary,
-            TagRenderer.getCategoryColor("dictionary"),
+            TagRenderer.getCategoryColor("dictionary", spanGenerator.darkTheme),
             dictionaryHoverText,
             spanGenerator
         )

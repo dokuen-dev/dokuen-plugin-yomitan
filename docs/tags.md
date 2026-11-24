@@ -12,7 +12,7 @@ and `kanji-entry-template` in `templates-display.html`, styled by `display.css`)
 | `renderer/TermEntryRenderer.kt` | Lays out a term entry's tag rows and its frequency row. |
 | `renderer/KanjiEntryRenderer.kt` | Lays out a kanji entry's tag row and its frequency row. |
 | `renderer/StructuredContentRenderer.kt` | Turns dictionary-authored tag and badge elements into `TagSpan`s when `nativeTags` is true, avoiding nested overlaps and separating adjacent badges. |
-| `renderer/SpanGenerator.kt` | Collects the `TagSpan`s with the entry's other spans. `nativeTags` says whether the host draws them. |
+| `renderer/SpanGenerator.kt` | Collects the `TagSpan`s with the entry's other spans. `nativeTags` and `darkTheme` carry the host's tag support and theme. |
 
 ## Layout
 
@@ -33,7 +33,11 @@ row of its frequencies.
 
 ## How a badge is drawn
 
-A tag's text is white and bold, at 11/14 of the entry's text size (`TagRenderer.TAG_FONT_SIZE`).
+A tag's colors are the original's for the host's theme (`SpanGenerator.darkTheme`): its category's
+`--tag-*-background-color` from `display.css`'s `:root` or `:root[data-theme=dark]` block, and the
+`--tag-text-color` of the same block (#ffffff, or #f1f1f1 in the dark theme).
+
+A tag's text is bold, at 11/14 of the entry's text size (`TagRenderer.TAG_FONT_SIZE`).
 That is the original's `--tag-font-size`, which is 11px at its default 14px font size. Because the
 original divides by a fixed 14 (`--font-size-no-units`) rather than by the user's font size, the
 ratio holds at any font size.

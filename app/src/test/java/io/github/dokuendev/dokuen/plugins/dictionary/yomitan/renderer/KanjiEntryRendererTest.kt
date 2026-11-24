@@ -419,7 +419,7 @@ class KanjiEntryRendererTest {
 
         assertTrue(body.text.contains(" jouyou:2010 "))
         val badge = body.styledSpans.single { body.text.substring(it.startIndex, it.endIndex) == " jouyou:2010 " }
-        assertEquals(TagRenderer.getCategoryColor("frequent"), badge.style.textBackgroundColor)
+        assertEquals(TagRenderer.getCategoryColor("frequent", darkTheme = false), badge.style.textBackgroundColor)
         assertEquals("Joyo kanji", badge.style.hoverText)
         assertTrue(body.text.contains("| 2001 Kanji | 3878 |"))
     }

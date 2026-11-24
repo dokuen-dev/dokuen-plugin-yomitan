@@ -48,7 +48,7 @@ class PronunciationRendererTest {
         assertNull(span.devoicedMorae)
 
         val badge = result.styledSpans!!.single { result.text.substring(it.startIndex, it.endIndex) == " Acc " }
-        assertEquals(TagRenderer.getCategoryColor("pronunciation-dictionary"), badge.style.textBackgroundColor)
+        assertEquals(TagRenderer.getCategoryColor("pronunciation-dictionary", darkTheme = false), badge.style.textBackgroundColor)
         assertEquals("Acc", badge.style.hoverText)
 
         val textSpan = result.styledSpans!!.single { result.text.substring(it.startIndex, it.endIndex) == "いたい [2]" }
@@ -66,7 +66,7 @@ class PronunciationRendererTest {
 
         assertEquals(" Acc   Tag  いたい [2]\n", result.text)
         val badge = result.styledSpans!!.single { result.text.substring(it.startIndex, it.endIndex) == " Tag " }
-        assertEquals(TagRenderer.getCategoryColor("frequency"), badge.style.textBackgroundColor)
+        assertEquals(TagRenderer.getCategoryColor("frequency", darkTheme = false), badge.style.textBackgroundColor)
         assertEquals("Some notes", badge.style.hoverText)
     }
 
