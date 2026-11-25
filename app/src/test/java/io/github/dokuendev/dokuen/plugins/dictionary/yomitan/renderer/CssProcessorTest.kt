@@ -1061,6 +1061,40 @@ class CssProcessorTest {
     }
 
     @Test
+    fun `resolveStyles expands the margin shorthand into left and right margins`() {
+        fun resolve(margin: String) = processor.resolveStyles(
+            tag = "span",
+            cssRules = processor.parseCss("span { margin: $margin; }")
+        ).let { it.marginLeft to it.marginRight }
+
+        assertEquals("1px" to "1px", resolve("1px"))
+        assertEquals("0.25em" to "0.25em", resolve("0 0.25em"))
+        assertEquals("2px" to "2px", resolve("1px 2px 3px"))
+        assertEquals("4px" to "2px", resolve("1px 2px 3px 4px"))
+    }
+
+    @Test
+    fun `resolveStyles applies margin shorthand and longhands in cascade order`() {
+        val rules = processor.parseCss(
+            """
+            span { margin-left: 1em; margin: 0 2em; }
+            span.a { margin-right: 3em; }
+            """.trimIndent()
+        )
+
+        val fromRules = processor.resolveStyles(tag = "span", classes = setOf("a"), cssRules = rules)
+        assertEquals("2em" to "3em", fromRules.marginLeft to fromRules.marginRight)
+
+        val withInline = processor.resolveStyles(
+            tag = "span",
+            classes = setOf("a"),
+            inlineStyle = mapOf("margin" to "0"),
+            cssRules = rules
+        )
+        assertEquals("0" to "0", withInline.marginLeft to withInline.marginRight)
+    }
+
+    @Test
     fun `resolveStyles with matching tag selector applies style`() {
         val rules = processor.parseCss(
             """

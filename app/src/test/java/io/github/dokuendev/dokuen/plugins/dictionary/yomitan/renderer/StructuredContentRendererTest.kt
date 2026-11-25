@@ -3192,6 +3192,21 @@ class StructuredContentRendererTest {
     }
 
     @Test
+    fun `a native tag badge with the margin shorthand is separated from surrounding text`() {
+        val css = """
+            span[data-sc-class="tag"] {
+                background-color: #565656;
+                margin: 0 0.25em;
+            }
+        """.trimIndent()
+        val styledText = renderBadge(SpanGenerator(nativeTags = true), css, "n")
+
+        assertEquals("a n b", styledText.text)
+        val tag = styledText.tagSpans!!.single()
+        assertEquals(2 to 3, tag.startIndex to tag.endIndex)
+    }
+
+    @Test
     fun `a native tag badge with only a background emits no styled span`() {
         val css = """
             span[data-sc-class="tag"] {

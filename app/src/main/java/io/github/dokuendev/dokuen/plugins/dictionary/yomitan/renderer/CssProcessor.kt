@@ -1362,12 +1362,12 @@ class CssProcessor {
         // Merge declarations from all matching rules
         val mergedDeclarations = mutableMapOf<String, String>()
         for (rule in sortedRules) {
-            mergedDeclarations.putAll(rule.declarations)
+            mergedDeclarations.putAll(expandShorthands(rule.declarations))
         }
 
         // Apply inline styles (highest priority)
         if (inlineStyle != null) {
-            mergedDeclarations.putAll(inlineStyle)
+            mergedDeclarations.putAll(expandShorthands(inlineStyle))
         }
 
         // Convert CSS declarations to ResolvedStyle properties
@@ -1418,7 +1418,7 @@ class CssProcessor {
         val sortedRules = matchingRules.sortedBy { it.selector.specificity() }
         val mergedDeclarations = mutableMapOf<String, String>()
         for (rule in sortedRules) {
-            mergedDeclarations.putAll(rule.declarations)
+            mergedDeclarations.putAll(expandShorthands(rule.declarations))
         }
 
         val resolved = buildResolvedStyle(mergedDeclarations)
@@ -1437,6 +1437,36 @@ class CssProcessor {
         }
 
         return resolved.copy(fontSize = resolvedFontSize)
+    }
+
+    /**
+     * Replace each `margin` shorthand in [declarations] with the `margin-left` and `margin-right`
+     * longhands it sets, keeping declaration order so that a later declaration still wins.
+     *
+     * Expanding before rules are merged lets a shorthand and a longhand from different rules (or
+     * from an inline style) override each other in cascade order.
+     */
+    private fun expandShorthands(declarations: Map<String, String>): Map<String, String> {
+        if (declarations.keys.none { it.equals("margin", ignoreCase = true) }) return declarations
+        val expanded = mutableMapOf<String, String>()
+        for ((property, value) in declarations) {
+            if (!property.equals("margin", ignoreCase = true)) {
+                expanded.remove(property)
+                expanded[property] = value
+                continue
+            }
+            // One to four values: top, right, bottom, and left, with missing sides copied from
+            // the opposite side (CSS Box Model, the `margin` shorthand).
+            val values = value.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            if (values.isEmpty() || values.size > 4) continue
+            val right = values.getOrElse(1) { values[0] }
+            val left = values.getOrElse(3) { right }
+            expanded.remove("margin-left")
+            expanded.remove("margin-right")
+            expanded["margin-left"] = left
+            expanded["margin-right"] = right
+        }
+        return expanded
     }
 
     /**
