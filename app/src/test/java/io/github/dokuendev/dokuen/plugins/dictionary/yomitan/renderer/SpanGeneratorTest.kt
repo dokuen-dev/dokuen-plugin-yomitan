@@ -1730,4 +1730,36 @@ class SpanGeneratorTest {
         assertEquals(0xFF5CB85C.toInt(), moved.color)
         assertTrue(moved.outlined)
     }
+
+    @Test
+    fun `truncate shortens the text when no span ends past the new length`() {
+        val generator = SpanGenerator()
+        generator.appendText("ab ")
+        generator.addTagSpan(0, 2, 0, outlined = false)
+
+        assertTrue(generator.truncate(2))
+        assertEquals("ab", generator.build().text)
+    }
+
+    @Test
+    fun `truncate leaves the text as it was when a span ends past the new length`() {
+        val generator = SpanGenerator()
+        generator.appendText("ab ")
+        generator.addStyledSpan(
+            3,
+            3,
+            InlineStyle(
+                bold = true,
+                italic = false,
+                fontSize = 1.0f,
+                foregroundColor = 0,
+                textBackgroundColor = 0,
+                hoverText = null,
+                linkUrl = null
+            )
+        )
+
+        assertFalse(generator.truncate(2))
+        assertEquals("ab ", generator.build().text)
+    }
 }

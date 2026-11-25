@@ -3164,6 +3164,34 @@ class StructuredContentRendererTest {
     }
 
     @Test
+    fun `an empty native tag badge after another badge adds no separating space`() {
+        val generator = SpanGenerator(nativeTags = true)
+        val renderer = StructuredContentRenderer(CssProcessor(), generator).apply {
+            cssRules = CssProcessor().parseCss(badgeCss)
+        }
+        renderer.render(
+            buildJsonArray {
+                addJsonObject {
+                    put("tag", "span")
+                    putJsonObject("data") { put("class", "tag") }
+                    put("content", "noun")
+                }
+                addJsonObject {
+                    put("tag", "span")
+                    putJsonObject("data") { put("class", "tag") }
+                    put("content", "")
+                }
+                add("b")
+            },
+            "test-dictionary"
+        )
+        val styledText = generator.build()
+
+        assertEquals("nounb", styledText.text)
+        assertEquals(listOf(0 to 4), styledText.tagSpans!!.map { it.startIndex to it.endIndex })
+    }
+
+    @Test
     fun `a native tag badge with only a background emits no styled span`() {
         val css = """
             span[data-sc-class="tag"] {

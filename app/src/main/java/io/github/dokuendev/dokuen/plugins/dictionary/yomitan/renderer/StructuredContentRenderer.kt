@@ -392,6 +392,9 @@ class StructuredContentRenderer(
         )
         val content = element["content"]
 
+        // The index of a separating space added before a native tag badge, so that the space can
+        // be removed if the badge turns out to have no text.
+        var separatorIndex = -1
         if (isTagBadge && !isNativeTagBadge) {
             spanGenerator.appendText(" ")
         } else if (emitsTagSpan && (content != null || !beforeStyle?.content.isNullOrEmpty() || !afterStyle?.content.isNullOrEmpty())) {
@@ -401,6 +404,7 @@ class StructuredContentRenderer(
                 currentIndex > 0 &&
                 !spanGenerator.endsWithWhitespace()
             if (touchesPreviousBadge || needsLeftMarginSpace) {
+                separatorIndex = currentIndex
                 spanGenerator.appendText(" ")
                 startIndex = spanGenerator.getCurrentIndex()
             }
@@ -433,8 +437,14 @@ class StructuredContentRenderer(
 
         // Track end position before trailing newline so block spans do NOT include it
         // We use getCurrentIndexWithoutTrailingNewlines to ignore newlines added by inner block elements
-        val endIndex =
+        var endIndex =
             if (isBlockLevel) spanGenerator.getCurrentIndexWithoutTrailingNewlines() else spanGenerator.getCurrentIndex()
+
+        // An empty native tag badge draws no box, so it needs no space to separate it.
+        if (separatorIndex >= 0 && endIndex == startIndex && spanGenerator.truncate(separatorIndex)) {
+            startIndex = separatorIndex
+            endIndex = separatorIndex
+        }
 
         // For block-level elements, add trailing newline after capturing endIndex
         if (isBlockLevel) {

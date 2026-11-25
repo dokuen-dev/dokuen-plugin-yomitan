@@ -81,6 +81,22 @@ class SpanGenerator(val nativeTags: Boolean = false, val darkTheme: Boolean = fa
     }
 
     /**
+     * Shortens the accumulated text to [length] characters, unless a span ends past [length].
+     *
+     * @param length The new text length, at most [getCurrentIndex]
+     * @return True if the text was shortened, or false if it was left as it was because a span
+     *   ends past [length]
+     */
+    fun truncate(length: Int): Boolean {
+        require(length in 0..textBuilder.length) { "length $length is outside 0..${textBuilder.length}" }
+        val spanEnds = blockSpans.map { it.endIndex } + styledSpans.map { it.endIndex } +
+            rubySpans.map { it.endIndex } + pitchAccentSpans.map { it.endIndex } + tagSpans.map { it.endIndex }
+        if (spanEnds.any { it > length }) return false
+        textBuilder.setLength(length)
+        return true
+    }
+
+    /**
      * Appends a newline character to the accumulated text.
      *
      * This method adds a '\n' character to create paragraph boundaries.
