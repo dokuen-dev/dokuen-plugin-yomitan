@@ -10,12 +10,16 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * Unit tests for TermEntryRenderer class.
  *
  * Tests the basic setup and entry point for term entry rendering.
  */
+// Robolectric supplies android.icu, whose collator sorts tag names.
+@RunWith(RobolectricTestRunner::class)
 class TermEntryRendererTest {
 
     /**

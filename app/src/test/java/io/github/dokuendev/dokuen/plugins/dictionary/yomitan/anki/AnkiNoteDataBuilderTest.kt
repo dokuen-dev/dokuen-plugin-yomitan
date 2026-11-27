@@ -9,7 +9,11 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.PitchPositio
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+// Robolectric supplies android.icu, whose collator sorts tag names.
+@RunWith(RobolectricTestRunner::class)
 class AnkiNoteDataBuilderTest {
 
     private fun term(

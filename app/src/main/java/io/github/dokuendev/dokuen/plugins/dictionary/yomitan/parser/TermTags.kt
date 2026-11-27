@@ -1,5 +1,7 @@
 package io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser
 
+import android.icu.text.Collator
+import android.icu.util.ULocale
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 
 data class TermTag(val name: String, val category: String, val order: Int, val notes: String)
@@ -31,10 +33,16 @@ object TermTags {
             }
         }
         if (merged.size <= 1) return merged
-        return merged.sortedWith(
-            compareBy<TermTag> { it.order }
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                .thenBy { it.name }
-        )
+        return merged.sortedWith(compareBy<TermTag> { it.order }.thenBy(nameCollator) { it.name })
+    }
+
+    /**
+     * Compares tag names as the translator's `Intl.Collator('en-US')` does. Both are ICU
+     * collators, so they agree where a simpler order would not, such as on symbols (which sort
+     * before digits and letters) and on case (lowercase first). Frozen, so it is thread-safe.
+     */
+    private val nameCollator: Comparator<String> by lazy {
+        val collator = Collator.getInstance(ULocale.US).freeze()
+        Comparator { a, b -> collator.compare(a, b) }
     }
 }

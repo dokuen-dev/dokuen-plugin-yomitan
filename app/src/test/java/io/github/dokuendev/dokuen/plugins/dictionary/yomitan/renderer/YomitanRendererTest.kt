@@ -26,6 +26,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
@@ -42,6 +44,8 @@ import java.io.File
  * - RenderingException structure and diagnostic information
  * - End-to-end integration tests with mocked database
  */
+// Robolectric supplies android.icu, whose collator sorts tag names.
+@RunWith(RobolectricTestRunner::class)
 class YomitanRendererTest {
 
     private val cssProcessor = CssProcessor()
