@@ -1429,6 +1429,20 @@ class TermEntryRendererTest {
     }
 
     @Test
+    fun `term and definition tags are sorted by order and then by name`() {
+        // The original's _groupTags sorts every tag list by the tag bank's order, then by name.
+        val termEntity = createTestTermEntity().copy(termTags = "news1 ichi1", definitionTags = "place surname fem")
+        val tagMetaList = listOf(
+            TagMetaEntity(dictionary = "test-dictionary", name = "news1", category = "frequent", order = 5, notes = "", score = 0),
+            TagMetaEntity(dictionary = "test-dictionary", name = "ichi1", category = "popular", order = 0, notes = "", score = 0)
+        )
+
+        val body = nativeRenderer().render(termEntity, tagMetaList).body
+
+        assertEquals("ichi1 news1\nfem place surname test-dictionary\nJapan\n", body.text)
+    }
+
+    @Test
     fun `without term tags the frequencies start the body`() {
         val termEntity = createTestTermEntity().copy(definitionTags = "n")
 

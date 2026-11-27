@@ -3,6 +3,7 @@ package io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser
 import android.icu.text.Collator
 import android.icu.util.ULocale
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
 
 data class TermTag(val name: String, val category: String, val order: Int, val notes: String)
 
@@ -16,6 +17,24 @@ object TermTags {
             notes = meta?.notes ?: ""
         )
     }
+
+    /** [names], all from [dictionary], as one merged and sorted tag list (see [sortAndMerge]). */
+    fun expand(
+        names: List<String>,
+        dictionary: String,
+        tagIndex: Map<Pair<String, String>, TagMetaEntity>
+    ): List<TermTag> = sortAndMerge(names.map { create(it, dictionary, tagIndex) })
+
+    /**
+     * The headword's tag list of an entry made of [terms]: every term's term tags, each looked up
+     * in its own dictionary, merged and sorted (see [sortAndMerge]), as the original's headword
+     * gathers the term tags of all its definitions.
+     */
+    fun forTerms(terms: List<TermEntity>, tagIndex: Map<Pair<String, String>, TagMetaEntity>): List<TermTag> =
+        sortAndMerge(terms.flatMap { term -> split(term.termTags).map { create(it, term.dictionary, tagIndex) } })
+
+    /** The tag names in a space-separated tag field. */
+    fun split(field: String?): List<String> = (field ?: "").split(' ').filter { it.isNotEmpty() }
 
     /** The translator's _mergeSimilarTags (same name and category) followed by its order/name sort. */
     fun sortAndMerge(tags: List<TermTag>): List<TermTag> {

@@ -81,17 +81,7 @@ object AnkiNoteDataBuilder {
             )
         }
 
-        val termTags = TermTags.sortAndMerge(
-            definitionTerms.flatMap { term ->
-                splitField(term.termTags).map {
-                    TermTags.create(
-                        it,
-                        term.dictionary,
-                        tagIndex
-                    )
-                }
-            }
-        ).map { AnkiTagItem(it.name, it.notes) }
+        val termTags = TermTags.forTerms(definitionTerms, tagIndex).map { AnkiTagItem(it.name, it.notes) }
 
         val wordClasses = LinkedHashSet<String>()
         definitionTerms.forEach { term -> wordClasses.addAll(splitField(term.rules)) }
@@ -216,8 +206,7 @@ object AnkiNoteDataBuilder {
         dictionary: String,
         tagIndex: Map<Pair<String, String>, TagMetaEntity>
     ): List<AnkiTagItem> =
-        TermTags.sortAndMerge(names.map { TermTags.create(it, dictionary, tagIndex) })
-            .map { AnkiTagItem(it.name, it.notes) }
+        TermTags.expand(names, dictionary, tagIndex).map { AnkiTagItem(it.name, it.notes) }
 
     private fun termFrequency(meta: TermMetaEntity, reading: String, frequencyMode: String?): AnkiFrequencyItem? {
         val data = runCatching { json.parseToJsonElement(meta.data) }.getOrNull() ?: return null

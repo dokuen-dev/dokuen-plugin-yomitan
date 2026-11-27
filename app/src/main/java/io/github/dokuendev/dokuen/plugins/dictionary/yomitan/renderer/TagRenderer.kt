@@ -3,6 +3,7 @@ package io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.DictionaryEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TagNames
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TermTag
 import io.github.dokuendev.dokuenreader.dictionary.InlineStyle
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.intOrNull
@@ -181,6 +182,21 @@ object TagRenderer {
             val color = getCategoryColor(meta?.category ?: "", spanGenerator.darkTheme)
             val hover = meta?.notes?.takeIf { it.isNotBlank() }
             appendTagBadge(tagName, color, hover, spanGenerator)
+        }
+    }
+
+    /**
+     * Render [tags] as badges in their own order, separated by single spaces, each colored by its
+     * category and with its notes as hover text. As with [appendTagBadges], nothing follows the
+     * last badge.
+     */
+    fun appendTermTagBadges(tags: List<TermTag>, spanGenerator: SpanGenerator) {
+        for ((index, tag) in tags.withIndex()) {
+            if (index > 0) {
+                spanGenerator.appendText(" ")
+            }
+            val color = getCategoryColor(tag.category, spanGenerator.darkTheme)
+            appendTagBadge(tag.name, color, tag.notes.takeIf { it.isNotBlank() }, spanGenerator)
         }
     }
 

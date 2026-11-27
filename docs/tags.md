@@ -28,6 +28,17 @@ A term entry's body starts with these rows, in this order:
 An entry grouped from several rows of one dictionary shows the dictionary's name on every
 definition, as the original does with its `compactTags` setting off, which is its default.
 
+An entry merged from several blocks (rows of one headword from different dictionaries, or from
+different sequence numbers of one dictionary) shows rows 1 to 4 once, above its first block, as the
+original shows them once for its headword. Its term tags are those of every block, each looked up in
+its own dictionary's tag bank. Two tags with the same name and category (such as a tag that two
+dictionaries share) become one badge.
+
+Every tag list (the term tags and each definition's tags) is sorted as the original's translator
+sorts it (`_groupTags`): by the tag bank's `order`, then by name, compared as `Intl.Collator('en-US')`
+compares them (`TermTags.sortAndMerge`, which uses ICU's collator, as Chromium and Firefox do). A
+tag with no tag-bank entry has order 0. The Anki export sorts its tag lists the same way.
+
 A kanji entry's body starts with a row of its tags followed by the dictionary's name, and then a
 row of its frequencies.
 

@@ -7,6 +7,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.DictionaryPronunciations
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.Pronunciations
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TermTag
 import io.github.dokuendev.dokuenreader.dictionary.DictionaryEntry
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
 
@@ -211,6 +212,10 @@ class YomitanRenderer(
      * @param inflectionRuleChains the lines of the entry's inflection rule chains, or null (see
      * [TermEntryRenderer.render]). The service passes them only for an entry's first block, so
      * they appear once per entry.
+     * @param showFrequencies whether to add the frequency section. Like [showPronunciations], the
+     * service passes true only for an entry's first block.
+     * @param termTags the headword's tag list, or null for the term tags of [termEntities] (see
+     * [TermEntryRenderer.render]).
      */
     suspend fun renderTermEntries(
         termEntities: List<TermEntity>,
@@ -218,7 +223,9 @@ class YomitanRenderer(
         activeDictionaries: List<String>,
         cache: LookupRenderCache? = null,
         showPronunciations: Boolean = true,
-        inflectionRuleChains: StyledText? = null
+        inflectionRuleChains: StyledText? = null,
+        showFrequencies: Boolean = true,
+        termTags: List<TermTag>? = null
     ): DictionaryEntry {
         if (termEntities.isEmpty()) {
             return DictionaryEntry("", null, null, StyledText("", null, null, null))
@@ -241,7 +248,7 @@ class YomitanRenderer(
         // different dictionary title than this term's own - query across every active
         // dictionary, not just firstEntity.dictionary.
         val expressions = termEntities.map { it.expression }.distinct()
-        val termMetaList = try {
+        val termMetaList = if (!showFrequencies && !showPronunciations) emptyList() else try {
             database.termMetaDao().findByExpressionBulk(
                 termList = expressions,
                 dictionaries = activeDictionaries
@@ -282,7 +289,13 @@ class YomitanRenderer(
         // Delegate to TermEntryRenderer for grouped template rendering
         return try {
             termEntryRenderer.render(
-                termEntities, tagMetaList, termMetaList, dictionaryEntity, pronunciations, inflectionRuleChains
+                termEntities,
+                tagMetaList,
+                if (showFrequencies) termMetaList else emptyList(),
+                dictionaryEntity,
+                pronunciations,
+                inflectionRuleChains,
+                termTags
             )
         } catch (e: Exception) {
             // Wrap any rendering errors with diagnostic information

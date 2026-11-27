@@ -6,6 +6,8 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TermMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.DictionaryPronunciations
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TermTag
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TermTags
 import io.github.dokuendev.dokuenreader.dictionary.DictionaryEntry
 import io.github.dokuendev.dokuenreader.dictionary.StyledText
 
@@ -85,6 +87,10 @@ class TermEntryRenderer(
      * @param inflectionRuleChains the lines of the entry's inflection rule chains, or null when
      *   the entry was not reached by undoing an inflection. They follow the term tags, as the
      *   original's `inflection-rule-chains` list follows the headword's tag list.
+     * @param termTags the headword's tag list, or null for the term tags of [termEntities]
+     *   themselves (see [TermTags.forTerms]). An entry merged from several blocks shows the tags
+     *   of all its blocks once, so the service passes them for its first block and an empty list
+     *   for the others.
      */
     fun render(
         termEntities: List<TermEntity>,
@@ -92,26 +98,33 @@ class TermEntryRenderer(
         termMetaList: List<TermMetaEntity> = emptyList(),
         dictionaryEntity: DictionaryEntity? = null,
         pronunciations: List<DictionaryPronunciations> = emptyList(),
-        inflectionRuleChains: StyledText? = null
+        inflectionRuleChains: StyledText? = null,
+        termTags: List<TermTag>? = null
     ): DictionaryEntry {
         if (termEntities.isEmpty()) {
             return DictionaryEntry("", null, null, StyledText("", null, null, null))
         }
+        val tagIndex = tagMetaList.associateBy { it.dictionary to it.name }
+        val headwordTags = termTags ?: TermTags.forTerms(termEntities, tagIndex)
         if (termEntities.size == 1) {
             return renderSingle(
-                termEntities.first(), tagMetaList, termMetaList, dictionaryEntity, pronunciations, inflectionRuleChains
+                termEntities.first(), tagIndex, headwordTags, termMetaList, dictionaryEntity, pronunciations,
+                inflectionRuleChains
             )
         }
-        return renderGrouped(termEntities, tagMetaList, termMetaList, dictionaryEntity, pronunciations, inflectionRuleChains)
+        return renderGrouped(
+            termEntities, tagIndex, headwordTags, termMetaList, dictionaryEntity, pronunciations, inflectionRuleChains
+        )
     }
 
     private fun renderSingle(
         termEntity: TermEntity,
-        tagMetaList: List<TagMetaEntity>,
-        termMetaList: List<TermMetaEntity> = emptyList(),
-        dictionaryEntity: DictionaryEntity? = null,
-        pronunciations: List<DictionaryPronunciations> = emptyList(),
-        inflectionRuleChains: StyledText? = null
+        tagIndex: Map<Pair<String, String>, TagMetaEntity>,
+        termTags: List<TermTag>,
+        termMetaList: List<TermMetaEntity>,
+        dictionaryEntity: DictionaryEntity?,
+        pronunciations: List<DictionaryPronunciations>,
+        inflectionRuleChains: StyledText?
     ): DictionaryEntry {
         // Basic setup - extract headword and reading
         // This establishes the structure for the fixed template rendering
@@ -176,7 +189,8 @@ class TermEntryRenderer(
 
         // Tag rendering approach:
         // 1. Extract space-separated tag names from termTags and definitionTags
-        // 2. Look up each tag in tagMetaList to find its category
+        // 2. Look up each tag in its dictionary's tag bank to find its category and order, then
+        //    merge and sort each list as the translator's _groupTags does (TermTags.sortAndMerge)
         // 3. Use the category's background color for the current theme (TagRenderer.getCategoryColor)
         // 4. Use display.css's tag text color for the current theme (#ffffff, or #f1f1f1 in the dark
         //    theme)
@@ -184,27 +198,16 @@ class TermEntryRenderer(
         // 6. Draw each badge with TagRenderer, as a TagSpan when the host draws tags and as padded,
         //    highlighted text otherwise
         //
+        // Reference: yomitan/ext/js/language/translator.js::_groupTags
         // Reference: yomitan/ext/js/display/display-generator.js::_createTag
         // Reference: yomitan/ext/css/display.css (tag colors, in :root and :root[data-theme=dark])
 
-        // Extract termTags (term-level tags like "news", "ichi1")
-        val termTagNames = termEntity.termTags
-            ?.split(' ')
-            ?.filter { it.isNotBlank() }
-            ?: emptyList()
-
-        // Extract definitionTags (definition-level tags like "n", "v1")
-        val definitionTagNames = termEntity.definitionTags
-            ?.split(' ')
-            ?.filter { it.isNotBlank() }
-            ?: emptyList()
-
-        // Create a map of tag names to TagMetaEntity for quick lookup
-        val tagMap = tagMetaList.associateBy { it.name }
+        // Definition-level tags like "n" and "v1"
+        val definitionTags = TermTags.expand(TermTags.split(termEntity.definitionTags), termEntity.dictionary, tagIndex)
         val dictHoverText = TagRenderer.buildDictionaryHoverText(dictionaryEntity)
 
         // The term tags are the headword's tag list, which comes before the frequencies.
-        appendTermTagRow(termTagNames, tagMap)
+        appendTermTagRow(termTags)
         inflectionRuleChains?.let { appendStyledText(it) }
 
         // Render frequencies with dictionary source labels
@@ -234,7 +237,7 @@ class TermEntryRenderer(
         PronunciationRenderer(spanGenerator).append(pronunciations, termEntity.reading)
 
         // The definition starts with its tags and the dictionary name.
-        appendDefinitionTagRow(definitionTagNames, tagMap, termEntity.dictionary, dictHoverText)
+        appendDefinitionTagRow(definitionTags, termEntity.dictionary, dictHoverText)
 
         // Render definitions using StructuredContentRenderer
         // Parse glossary JSON array from TermEntity
@@ -374,11 +377,12 @@ class TermEntryRenderer(
 
     private fun renderGrouped(
         termEntities: List<TermEntity>,
-        tagMetaList: List<TagMetaEntity>,
-        termMetaList: List<TermMetaEntity> = emptyList(),
-        dictionaryEntity: DictionaryEntity? = null,
-        pronunciations: List<DictionaryPronunciations> = emptyList(),
-        inflectionRuleChains: StyledText? = null
+        tagIndex: Map<Pair<String, String>, TagMetaEntity>,
+        termTags: List<TermTag>,
+        termMetaList: List<TermMetaEntity>,
+        dictionaryEntity: DictionaryEntity?,
+        pronunciations: List<DictionaryPronunciations>,
+        inflectionRuleChains: StyledText?
     ): DictionaryEntry {
         val primaryTerm = termEntities.first()
         val headword = primaryTerm.expression
@@ -408,17 +412,10 @@ class TermEntryRenderer(
             emptyArray()
         }
 
-        // Render term tags (union across all terms in group)
-        val termTagNames = termEntities.flatMap { term ->
-            term.termTags?.split(' ')?.filter { it.isNotBlank() } ?: emptyList()
-        }.distinct()
-
-        val tagMap = tagMetaList.associateBy { it.name }
-
         val dictHoverText = TagRenderer.buildDictionaryHoverText(dictionaryEntity)
 
         // The term tags are the headword's tag list, which comes before the frequencies.
-        appendTermTagRow(termTagNames, tagMap)
+        appendTermTagRow(termTags)
         inflectionRuleChains?.let { appendStyledText(it) }
 
         // Frequencies section
@@ -438,11 +435,9 @@ class TermEntryRenderer(
 
             // Each definition starts with its tags and the dictionary name. The original shows
             // the dictionary name on every definition, even when it repeats the previous one's.
-            val definitionTagNames = termEntity.definitionTags
-                ?.split(' ')
-                ?.filter { it.isNotBlank() }
-                ?: emptyList()
-            appendDefinitionTagRow(definitionTagNames, tagMap, termEntity.dictionary, dictHoverText)
+            val definitionTags =
+                TermTags.expand(TermTags.split(termEntity.definitionTags), termEntity.dictionary, tagIndex)
+            appendDefinitionTagRow(definitionTags, termEntity.dictionary, dictHoverText)
 
             // Render glossary of this term entity
             val glossaryArray = try {
@@ -585,11 +580,11 @@ class TermEntryRenderer(
 
     /**
      * Appends the headword's tag list (term-entry-template's `headword-list-tag-list`): the
-     * [tagNames]' badges on a row of their own, or nothing when there are none.
+     * [tags]' badges on a row of their own, or nothing when there are none.
      */
-    private fun appendTermTagRow(tagNames: List<String>, tagMap: Map<String, TagMetaEntity>) {
-        if (tagNames.isEmpty()) return
-        TagRenderer.appendTagBadges(tagNames, tagMap, spanGenerator)
+    private fun appendTermTagRow(tags: List<TermTag>) {
+        if (tags.isEmpty()) return
+        TagRenderer.appendTermTagBadges(tags, spanGenerator)
         spanGenerator.newline()
     }
 
@@ -604,16 +599,11 @@ class TermEntryRenderer(
 
     /**
      * Appends a definition's tag list (definition-item-template's `definition-tag-list`): the
-     * [tagNames]' badges, then the [dictionary] name badge, on one row.
+     * [tags]' badges, then the [dictionary] name badge, on one row.
      */
-    private fun appendDefinitionTagRow(
-        tagNames: List<String>,
-        tagMap: Map<String, TagMetaEntity>,
-        dictionary: String,
-        dictionaryHoverText: String?
-    ) {
-        TagRenderer.appendTagBadges(tagNames, tagMap, spanGenerator)
-        if (tagNames.isNotEmpty()) {
+    private fun appendDefinitionTagRow(tags: List<TermTag>, dictionary: String, dictionaryHoverText: String?) {
+        TagRenderer.appendTermTagBadges(tags, spanGenerator)
+        if (tags.isNotEmpty()) {
             spanGenerator.appendText(" ")
         }
         TagRenderer.appendTagBadge(

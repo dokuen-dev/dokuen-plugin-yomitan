@@ -688,6 +688,91 @@ class YomitanDictionaryPluginServiceTest {
     }
 
     @Test
+    fun `a merged entry shows its term tags and frequencies once`() {
+        runBlocking {
+            val secondDict = "Second Dict"
+            val freqDict = "Freq Dict"
+            withContext(Dispatchers.IO) {
+                for (title in listOf(secondDict, freqDict)) {
+                    db.dictionaryDao().insertDictionary(
+                        DictionaryEntity(
+                            title = title,
+                            revision = "1.0",
+                            sequenced = true,
+                            version = 3,
+                            importDate = System.currentTimeMillis(),
+                            prefixWildcardsSupported = true,
+                            styles = "",
+                            counts = null,
+                            importSuccess = true
+                        )
+                    )
+                }
+                db.termDao().bulkAdd(
+                    listOf(
+                        TermEntity(
+                            dictionary = dictTitle,
+                            expression = "食べる",
+                            reading = "たべる",
+                            definitionTags = "vt v1",
+                            rules = "v1",
+                            score = 100.0,
+                            sequence = 12,
+                            termTags = "ichi1 ⭐",
+                            glossary = "[\"to eat\"]"
+                        ),
+                        TermEntity(
+                            dictionary = secondDict,
+                            expression = "食べる",
+                            reading = "たべる",
+                            definitionTags = "",
+                            rules = "v1",
+                            score = 100.0,
+                            sequence = 20,
+                            termTags = "news1 ichi1",
+                            glossary = "[\"to consume\"]"
+                        )
+                    )
+                )
+                db.tagMetaDao().bulkAdd(
+                    listOf(
+                        TagMetaEntity(dictionary = dictTitle, name = "⭐", category = "popular", order = -10, notes = "", score = 0),
+                        TagMetaEntity(dictionary = dictTitle, name = "ichi1", category = "popular", order = 0, notes = "", score = 0),
+                        TagMetaEntity(dictionary = dictTitle, name = "v1", category = "partOfSpeech", order = 0, notes = "", score = 0),
+                        TagMetaEntity(dictionary = dictTitle, name = "vt", category = "partOfSpeech", order = 0, notes = "", score = 0),
+                        TagMetaEntity(dictionary = secondDict, name = "ichi1", category = "popular", order = 0, notes = "", score = 0),
+                        TagMetaEntity(dictionary = secondDict, name = "news1", category = "frequent", order = 5, notes = "", score = 0)
+                    )
+                )
+                db.termMetaDao().bulkAdd(
+                    listOf(TermMetaEntity(dictionary = freqDict, expression = "食べる", mode = "freq", data = "500"))
+                )
+            }
+            app.getSharedPreferences("yomitan_prefs", Application.MODE_PRIVATE).edit()
+                .putString("installed_dictionaries", "$dictTitle,$secondDict,$freqDict")
+                .putString("active_dictionaries", "$dictTitle,$secondDict,$freqDict")
+                .commit()
+
+            val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()
+            service.onInitialize(Bundle().apply {
+                putString(PluginHostConfigKeys.UI_THEME, "light")
+                putString(PluginHostConfigKeys.HOST_SDK_VERSION, "0.11.0")
+            })
+
+            val entry = service.onLookup("食べる", 0, 3).entries.single { it.headword == "食べる" }
+
+            // As in the original, the headword's tag list is the union of every block's term tags,
+            // with a tag that two dictionaries share shown once, sorted by order and then by name.
+            // It and the frequencies come once, above the first block. Definition tags are sorted
+            // the same way.
+            assertEquals(
+                "⭐ ichi1 news1\n${freqDict}500\nv1 vt $dictTitle\nto eat\n\n$secondDict\nto consume\n",
+                entry.body.text
+            )
+        }
+    }
+
+    @Test
     fun testDeinflectionMultiRules() {
         runBlocking {
             val service = Robolectric.buildService(YomitanDictionaryPluginService::class.java).create().get()

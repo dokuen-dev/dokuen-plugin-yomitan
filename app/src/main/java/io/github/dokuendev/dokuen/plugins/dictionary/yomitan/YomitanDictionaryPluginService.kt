@@ -41,6 +41,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionRu
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.InflectionSource
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.JapaneseDeinflector
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.Pronunciations
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TermTags
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.mergeChain
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.shortestLength
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.renderer.CssProcessor
@@ -1228,6 +1229,14 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                 }
             }
 
+            // The entry's headword holds the term tags of every block, so they are shown once, with
+            // the frequencies, above the first block.
+            val allTerms = sortedItems.map { it.term }
+            val tagIndex = allTerms.map { it.dictionary }.distinct()
+                .flatMap { cache.tagMeta(it) }
+                .associateBy { it.dictionary to it.name }
+            val entryTermTags = TermTags.forTerms(allTerms, tagIndex)
+
             val renderedEntries = mutableListOf<DictionaryEntry>()
             for (itemGroup in itemGroups) {
                 val primaryMatch = itemGroup.first()
@@ -1241,7 +1250,9 @@ class YomitanDictionaryPluginService : DictionaryPluginService() {
                     activeDictionaries,
                     cache,
                     showPronunciations = isFirstBlock,
-                    inflectionRuleChains = if (isFirstBlock) inflectionRuleChainText(sortedItems.mergedChains()) else null
+                    inflectionRuleChains = if (isFirstBlock) inflectionRuleChainText(sortedItems.mergedChains()) else null,
+                    showFrequencies = isFirstBlock,
+                    termTags = if (isFirstBlock) entryTermTags else emptyList()
                 )
                 renderedEntries.add(entry)
             }

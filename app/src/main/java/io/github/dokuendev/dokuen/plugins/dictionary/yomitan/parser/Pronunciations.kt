@@ -119,7 +119,7 @@ object Pronunciations {
         tagIndex: Map<Pair<String, String>, TagMetaEntity>
     ): List<TermTag> {
         val names = (element as? JsonArray)?.mapNotNull { stringOf(it) } ?: return emptyList()
-        return TermTags.sortAndMerge(names.map { TermTags.create(it, dictionary, tagIndex) })
+        return TermTags.expand(names, dictionary, tagIndex)
     }
 
     private fun readPosition(element: JsonElement?): PitchPosition? {
