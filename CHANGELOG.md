@@ -1,23 +1,39 @@
 # Changelog
 
-## [Unreleased]
+## [1.7.0]
 
 ### Changed
 
-- Definition entry render parity improvements:
+- Entry display parity improvements with desktop Yomitan:
     - Tags (such as the dictionary name and part of speech) are now drawn as rounded boxes, and
       frequencies are drawn as a label joined to an outlined value. Requires Dokuen plugin SDK
-      0.11.0 or newer. Older versions show tags as highlighted text.
-    - Reduced tag font size.
-    - Re-ordered tags and frequencies to match desktop order: term tags, then frequencies and
-      pronunciations, then each definition with its tags and dictionary name. Kanji entries show
-      tags and dictionary name above frequencies. The first frequency is no longer indented.
+      0.11.0 or newer. Older versions keep showing tags as highlighted text.
+    - Tags now use a smaller font size.
+    - Tags now use desktop Yomitan's dark theme colors when the host is in dark mode.
+    - Entry sections are arranged to match desktop Yomitan: term entries show term tags,
+      conjugation chains, frequencies, pronunciations, and each definition with its tags and
+      dictionary name, in that order. Kanji entries show tags and dictionary name above
+      frequencies.
     - A deinflected entry's conjugation chains now appear in the entry's text size and gray
-      instead of small italic text, after the term tags instead of above them, and without the
-      "Deinflected" badge.
-    - Use dark theme tag colors when the host is in dark mode.
+      instead of small italic text, and without the "Deinflected" badge.
+- Tags and kanji stats are now sorted as in desktop Yomitan:
+    - Term, definition, and kanji tags in lookups are sorted by the dictionary's tag order and
+      then by name.
+    - Tag names in lookups and Anki notes are compared as in desktop Yomitan, so a tag starting
+      with a symbol, such as a star, comes before tags starting with a letter or digit, and
+      `ichi1` comes before `Ichi1`.
+    - Kanji entry stats are sorted by tag order and then by description.
 - All tag-adjacent text (frequency values, pitch accents, and IPA transcriptions) uses the same
   font size as its parent tag.
+
+### Fixed
+
+- An entry that combines several definitions of one word, such as those from different
+  dictionaries, no longer repeats its term tags and frequencies above each part. It now shows its
+  frequencies and the combined term tags of all its definitions once, at the top.
+- Kanji tags that the dictionary's tag bank does not describe are no longer left out of kanji
+  entries.
+- The first frequency badge in an entry is no longer indented.
 
 ## [1.6.0]
 
