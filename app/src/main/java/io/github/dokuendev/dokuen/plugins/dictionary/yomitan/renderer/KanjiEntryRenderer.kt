@@ -4,6 +4,7 @@ import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.DictionaryEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.KanjiEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.TagMetaEntity
 import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TagNames
+import io.github.dokuendev.dokuen.plugins.dictionary.yomitan.parser.TermTags
 import io.github.dokuendev.dokuenreader.dictionary.DictionaryEntry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -40,6 +41,15 @@ import kotlinx.serialization.json.jsonPrimitive
 class KanjiEntryRenderer(
     private val spanGenerator: SpanGenerator
 ) {
+    /**
+     * Orders a section's stats, which are (tag metadata, label, value) triples, as the
+     * translator's _sortKanjiStats does: by order, then by notes. A stat without notes is labeled
+     * with its name but sorts by its empty notes, so such stats keep the order of the
+     * dictionary's stats object.
+     */
+    private val statOrder = compareBy<Triple<TagMetaEntity, String, String>> { it.first.order }
+        .thenBy(TermTags.stringComparer) { it.first.notes }
+
     /**
      * Render a kanji dictionary entry.
      *
@@ -105,9 +115,13 @@ class KanjiEntryRenderer(
         kanjiMetaList: List<io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.KanjiMetaEntity>,
         dictionaryEntity: DictionaryEntity?
     ) {
-        val tagNames = kanjiEntity.tags.split(' ').filter { it.isNotBlank() }.distinct()
-        val tagMetaMap = tagMetaList.associateBy { it.name }
-        val validTagNames = tagNames.filter { TagNames.base(it) in tagMetaMap }
+        // As for a term entry's tags, a tag without tag bank metadata is kept, in the default
+        // category, and the list is merged and sorted as the translator's _groupTags does.
+        val tags = TermTags.expand(
+            TermTags.split(kanjiEntity.tags),
+            kanjiEntity.dictionary,
+            tagMetaList.associateBy { it.dictionary to it.name }
+        )
 
         val frequencyEntries = kanjiMetaList.filter { it.mode == "freq" }
         val rawFrequencies = frequencyEntries.map { meta ->
@@ -125,11 +139,11 @@ class KanjiEntryRenderer(
 
         // As in the original's kanji-entry-template, the tag list (the tags, then the dictionary
         // name) comes first, and the frequencies follow on a row of their own.
-        if (validTagNames.isNotEmpty() || dictionaryEntity != null) {
-            TagRenderer.appendTagBadges(validTagNames, tagMetaMap, spanGenerator)
+        if (tags.isNotEmpty() || dictionaryEntity != null) {
+            TagRenderer.appendTermTagBadges(tags, spanGenerator)
 
             if (dictionaryEntity != null) {
-                if (validTagNames.isNotEmpty()) {
+                if (tags.isNotEmpty()) {
                     spanGenerator.appendText(" ")
                 }
                 val hoverText = TagRenderer.buildDictionaryHoverText(dictionaryEntity)
@@ -154,7 +168,7 @@ class KanjiEntryRenderer(
             spanGenerator.newline()
         }
 
-        if (validTagNames.isNotEmpty() || groupedBadges.isNotEmpty() || dictionaryEntity != null) {
+        if (tags.isNotEmpty() || groupedBadges.isNotEmpty() || dictionaryEntity != null) {
             spanGenerator.newline()
         }
     }
@@ -204,7 +218,7 @@ class KanjiEntryRenderer(
                 val displayName = tagMeta.notes.ifBlank { name }
                 Triple(tagMeta, displayName, value)
             } else null
-        }.sortedWith(compareBy<Triple<TagMetaEntity, String, String>> { it.first.order }.thenBy { it.second })
+        }.sortedWith(statOrder)
         val statsCell = statItems.joinToString("<br>") { (_, displayName, value) ->
             "$displayName: $value"
         }
@@ -361,7 +375,7 @@ class KanjiEntryRenderer(
                 val displayName = tagMeta.notes.ifBlank { name }
                 Triple(tagMeta, displayName, value)
             } else null
-        }.sortedWith(compareBy<Triple<TagMetaEntity, String, String>> { it.first.order }.thenBy { it.second })
+        }.sortedWith(statOrder)
 
         if (statItems.isEmpty()) return
 

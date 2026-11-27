@@ -8,10 +8,14 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * Unit tests for KanjiEntryRenderer class.
  */
+// Robolectric supplies android.icu, whose collator sorts tag names.
+@RunWith(RobolectricTestRunner::class)
 class KanjiEntryRendererTest {
 
     private fun createTestKanjiEntity(
@@ -333,7 +337,7 @@ class KanjiEntryRendererTest {
     }
 
     @Test
-    fun `render sorts statistics alphabetically by display name when order matches`() {
+    fun `render sorts statistics by their notes when order matches`() {
         val spanGenerator = SpanGenerator()
         val renderer = KanjiEntryRenderer(spanGenerator)
 
@@ -450,5 +454,63 @@ class KanjiEntryRendererTest {
             .render(kanjiEntity, tagMetaList, kanjiMetaList, dictionaryEntity).body
 
         assertTrue(body.text, body.text.startsWith("jouyou test-dictionary\nJPDB150 Aozora7\n\n"))
+    }
+
+    private fun meta(name: String, category: String, order: Int = 0, notes: String = "") =
+        TagMetaEntity(dictionary = "test-dictionary", name = name, category = category, order = order, notes = notes, score = 0)
+
+    private fun nativeTagRow(kanjiEntity: KanjiEntity, tagMetaList: List<TagMetaEntity>): String {
+        val dictionaryEntity = io.github.dokuendev.dokuen.plugins.dictionary.yomitan.db.DictionaryEntity(
+            title = "test-dictionary", revision = "1", sequenced = false, version = 3,
+            importDate = 0, prefixWildcardsSupported = false, styles = "", counts = null,
+            importSuccess = true
+        )
+        val body = KanjiEntryRenderer(SpanGenerator(nativeTags = true))
+            .render(kanjiEntity, tagMetaList, emptyList(), dictionaryEntity).body
+        return body.text.substringBefore('\n')
+    }
+
+    @Test
+    fun `the tags are sorted by order and then by name`() {
+        // The original's _groupTags sorts a kanji entry's tags as it sorts a term entry's.
+        val kanjiEntity = createTestKanjiEntity(tags = "kyouiku news1 jouyou", stats = null)
+        val tagMetaList = listOf(
+            meta("news1", "frequent", order = -1),
+            meta("jouyou", "frequent"),
+            meta("kyouiku", "frequent")
+        )
+
+        assertEquals("news1 jouyou kyouiku test-dictionary", nativeTagRow(kanjiEntity, tagMetaList))
+    }
+
+    @Test
+    fun `a tag without tag bank metadata is shown in the default category`() {
+        // The original keeps such a tag, with order 0 and the "default" category.
+        val kanjiEntity = createTestKanjiEntity(tags = "jouyou extra", stats = null)
+
+        assertEquals("extra jouyou test-dictionary", nativeTagRow(kanjiEntity, listOf(meta("jouyou", "frequent"))))
+    }
+
+    @Test
+    fun `stats of the same order without notes keep the dictionary's order`() {
+        // The original sorts stats by order and then by notes, so stats without notes stay in
+        // the order of the dictionary's stats object.
+        val kanjiEntity = createTestKanjiEntity(stats = """{"zeta": "1", "alpha": "2"}""")
+
+        val text = KanjiEntryRenderer(SpanGenerator())
+            .render(kanjiEntity, listOf(meta("zeta", "misc"), meta("alpha", "misc"))).body.text
+
+        assertTrue(text, text.indexOf("zeta: 1") in 0 until text.indexOf("alpha: 2"))
+    }
+
+    @Test
+    fun `stats of the same order are sorted by notes as Intl Collator en-US sorts them`() {
+        // The collator puts a symbol before letters, where code point order would put it after.
+        val kanjiEntity = createTestKanjiEntity(stats = """{"grade": "1", "rank": "2"}""")
+        val tagMetaList = listOf(meta("grade", "misc", notes = "Grade"), meta("rank", "misc", notes = "★ Rank"))
+
+        val text = KanjiEntryRenderer(SpanGenerator()).render(kanjiEntity, tagMetaList).body.text
+
+        assertTrue(text, text.indexOf("★ Rank: 2") in 0 until text.indexOf("Grade: 1"))
     }
 }

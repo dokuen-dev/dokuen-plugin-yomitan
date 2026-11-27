@@ -34,13 +34,17 @@ original shows them once for its headword. Its term tags are those of every bloc
 its own dictionary's tag bank. Two tags with the same name and category (such as a tag that two
 dictionaries share) become one badge.
 
-Every tag list (the term tags and each definition's tags) is sorted as the original's translator
-sorts it (`_groupTags`): by the tag bank's `order`, then by name, compared as `Intl.Collator('en-US')`
-compares them (`TermTags.sortAndMerge`, which uses ICU's collator, as Chromium and Firefox do). A
-tag with no tag-bank entry has order 0. The Anki export sorts its tag lists the same way.
+Every tag list (the term tags, each definition's tags, and a kanji entry's tags) is sorted as the
+original's translator sorts it (`_groupTags`): by the tag bank's `order`, then by name, compared as
+`Intl.Collator('en-US')` compares them (`TermTags.sortAndMerge`, which uses ICU's collator, as
+Chromium and Firefox do). A tag with no tag-bank entry is still shown, with order 0 and the
+`default` category. The Anki export sorts its tag lists the same way.
 
 A kanji entry's body starts with a row of its tags followed by the dictionary's name, and then a
-row of its frequencies.
+row of its frequencies. Its stats (in the Statistics column and in the Classifications, Codepoints,
+and Dictionary Indices tables) are sorted as the translator's `_sortKanjiStats` sorts them: by their
+tag's `order`, then by its notes, compared the same way. A stat without notes is labeled with its
+name but sorts by its empty notes, so such stats keep the dictionary's order.
 
 ## How a badge is drawn
 

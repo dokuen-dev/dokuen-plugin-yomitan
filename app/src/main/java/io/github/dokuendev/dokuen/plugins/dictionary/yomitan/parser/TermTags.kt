@@ -52,15 +52,16 @@ object TermTags {
             }
         }
         if (merged.size <= 1) return merged
-        return merged.sortedWith(compareBy<TermTag> { it.order }.thenBy(nameCollator) { it.name })
+        return merged.sortedWith(compareBy<TermTag> { it.order }.thenBy(stringComparer) { it.name })
     }
 
     /**
-     * Compares tag names as the translator's `Intl.Collator('en-US')` does. Both are ICU
-     * collators, so they agree where a simpler order would not, such as on symbols (which sort
-     * before digits and letters) and on case (lowercase first). Frozen, so it is thread-safe.
+     * Compares strings as the translator's `_stringComparer`, an `Intl.Collator('en-US')`, does.
+     * It sorts tag names and kanji stats' notes. Both are ICU collators, so they agree where a
+     * simpler order would not, such as on symbols (which sort before digits and letters) and on
+     * case (lowercase first). Frozen, so it is thread-safe.
      */
-    private val nameCollator: Comparator<String> by lazy {
+    val stringComparer: Comparator<String> by lazy {
         val collator = Collator.getInstance(ULocale.US).freeze()
         Comparator { a, b -> collator.compare(a, b) }
     }
